@@ -23,10 +23,12 @@ import {
   LAB_PLATFORMS,
   LAB_ROUTE,
   LAB_TOPICS,
+  METHODOLOGY_FRAMEWORKS,
   METHODOLOGY_STEPS,
   PORTS,
   SOURCES,
 } from "./content";
+import { dailyRoundFor } from "./daily-bank";
 import {
   answerEarnCheck,
   clearProgress,
@@ -417,8 +419,9 @@ function TodayTab({
           ) : !check ? (
             <p className="text-[0.9rem] m-0">
               This task is earned in the Certificate Quiz tab:{" "}
-              <strong>answer all 5 questions in either round</strong> (v23 or
-              Practice Round 24) and today fills in automatically. There is no
+              <strong>answer all 5 questions in any round</strong> (the Daily
+              round, v23 or any Practice Round) and today fills in
+              automatically. There is no
               mark-done button — finishing the round is the proof.
             </p>
           ) : (
@@ -581,7 +584,7 @@ function QuizTab({
   todayKey: string;
   onProgress: (p: Progress) => void;
 }) {
-  const [roundId, setRoundId] = useState<string>("v23");
+  const [roundId, setRoundId] = useState<string>("daily");
   const [answers, setAnswers] = useState<Record<number, AnswerState>>({});
   const [chosen, setChosen] = useState<Record<number, number>>({});
   const [currentQ, setCurrentQ] = useState(0);
@@ -590,9 +593,13 @@ function QuizTab({
   const [submitError, setSubmitError] = useState("");
   const submittedSig = useRef("");
 
-  const round =
-    QUIZ_ROUNDS[roundId] ??
-    (QUIZ_ROUNDS["v23"] as NonNullable<(typeof QUIZ_ROUNDS)[string]>);
+  const daily = useMemo(() => dailyRoundFor(todayKey), [todayKey]);
+  const isDaily = roundId === "daily";
+  const submitRoundId = isDaily ? daily.id : roundId;
+  const round = isDaily
+    ? daily.round
+    : (QUIZ_ROUNDS[roundId] ??
+      (QUIZ_ROUNDS["v23"] as NonNullable<(typeof QUIZ_ROUNDS)[string]>));
   const total = round.questions.length;
   const answeredCount = Object.keys(answers).length;
   const score = Object.values(answers).filter((a) => a === true).length;
@@ -628,13 +635,13 @@ function QuizTab({
     if (Object.keys(next).length === total) {
       const s = Object.values(next).filter((a) => a === true).length;
       const l = Object.values(next).filter((a) => a === "learned").length;
-      const sig = `${roundId}:${s}:${l}:${todayKey}`;
+      const sig = `${submitRoundId}:${s}:${l}:${todayKey}`;
       if (submittedSig.current !== sig) {
         submittedSig.current = sig;
         setSubmitError("");
         try {
           const res = completeQuizRound({
-            round_id: roundId,
+            round_id: submitRoundId,
             score: s,
             learned: l,
             today_key: todayKey,
@@ -659,7 +666,7 @@ function QuizTab({
 
   const item = summary ? undefined : round.questions[currentQ];
   const resolved = item ? answers[currentQ] : undefined;
-  const hints = QUIZ_HINTS[roundId] ?? [];
+  const hints = isDaily ? daily.hints : (QUIZ_HINTS[roundId] ?? []);
   const attempts = progress.attempts;
 
   return (
@@ -667,9 +674,13 @@ function QuizTab({
       <SectionHead title="Google Cybersecurity Certificate — Daily Quiz" />
       <p className="text-[var(--dim)] text-[0.95rem] leading-relaxed m-0">
         Five scenario questions, one per course — shown{" "}
-        <strong className="text-[var(--text)]">one at a time</strong>. Stuck on
-        one? Tap <strong className="text-[var(--text)]">Hint</strong> for a
-        clue, or <strong className="text-[var(--text)]">I don't know</strong>{" "}
+        <strong className="text-[var(--text)]">one at a time</strong>. The{" "}
+        <strong className="text-[var(--text)]">Daily round</strong> is fresh
+        every day: five new questions drawn from the question bank for
+        today's date, the same all day, different tomorrow. The fixed rounds
+        (v23 and Practice Rounds 24–27) stay below for replay. Stuck on one?
+        Tap <strong className="text-[var(--text)]">Hint</strong> for a clue,
+        or <strong className="text-[var(--text)]">I don't know</strong>{" "}
         to be shown the answer and learn it — no blind guessing, and you can
         always move on. Your scores, the course notes and the full topic list
         are folded away underneath the quiz.
@@ -683,8 +694,12 @@ function QuizTab({
           >
             {(
               [
+                ["daily", "Daily round — today's new questions"],
                 ["v23", "Quiz v23 — Latest session"],
-                ["practice24", "Practice Round 24 — New"],
+                ["practice24", "Practice Round 24"],
+                ["practice25", "Practice Round 25"],
+                ["practice26", "Practice Round 26"],
+                ["practice27", "Practice Round 27"],
               ] as [string, string][]
             ).map(([id, label]) => (
               <button
@@ -925,11 +940,19 @@ function QuizTab({
                 </span>
                 <span>
                   <strong>
-                    {a.round_id === "v23"
-                      ? "Quiz v23"
-                      : a.round_id === "practice24"
-                        ? "Practice Round 24"
-                        : a.round_id}
+                    {a.round_id.startsWith("daily-")
+                      ? "Daily round"
+                      : a.round_id === "v23"
+                        ? "Quiz v23"
+                        : a.round_id === "practice24"
+                          ? "Practice Round 24"
+                          : a.round_id === "practice25"
+                            ? "Practice Round 25"
+                            : a.round_id === "practice26"
+                              ? "Practice Round 26"
+                              : a.round_id === "practice27"
+                                ? "Practice Round 27"
+                                : a.round_id}
                   </strong>{" "}
                   ·{" "}
                   {new Date(`${a.date}T12:00:00`).toLocaleDateString("en-GB", {
@@ -1339,6 +1362,57 @@ function MethodologyTab() {
       <div className="mt-4">
         <StepsGrid steps={METHODOLOGY_STEPS} />
       </div>
+
+      <SectionHead
+        title="The public frameworks — all seven, alongside PTES & OSSTMM"
+        sub="PTES and OSSTMM above are the engagement structure. These seven public frameworks each add something different — government process, attacker behaviour, web and mobile test detail, verification criteria, and compliance rules. All are free to read at their primary source."
+      />
+      <div className="grid gap-3.5 mt-4">
+        {METHODOLOGY_FRAMEWORKS.map((f) => (
+          <article key={f.name} className="card card-hover">
+            <span className={tagCls}>{f.tag}</span>
+            <h3 className="font-bold mt-0 mb-1.5 leading-snug">{f.name}</h3>
+            <p className="text-[var(--dim)] text-[0.93rem] leading-relaxed m-0">
+              {f.what}
+            </p>
+            <h4 className="font-bold text-[0.92rem] mt-3.5 mb-1.5">
+              Phases / steps
+            </h4>
+            <ol className="m-0 pl-[18px] grid gap-1.5">
+              {f.phases.map((p) => (
+                <li
+                  key={p}
+                  className="text-[var(--dim)] text-[0.92rem] leading-relaxed"
+                >
+                  <Rich text={p} />
+                </li>
+              ))}
+            </ol>
+            <h4 className="font-bold text-[0.92rem] mt-3.5 mb-1.5">
+              What it adds
+            </h4>
+            <p className="text-[var(--dim)] text-[0.93rem] leading-relaxed m-0">
+              {f.adds}
+            </p>
+            <div className="flex flex-wrap gap-1.5 mt-3 pt-3 border-t border-dashed border-[var(--border)]">
+              <a
+                href={f.url}
+                target="_blank"
+                rel="noopener"
+                className="text-[0.82rem] font-bold text-[var(--accent)] border border-[var(--border)] bg-[var(--surface2)] rounded-full px-3 py-1.5 inline-flex items-center min-h-9"
+              >
+                Primary source — {f.linkLabel} ↗
+              </a>
+            </div>
+            {f.note ? (
+              <p className="text-[0.82rem] text-[var(--dim)] mt-2 mb-0">
+                {f.note}
+              </p>
+            ) : null}
+          </article>
+        ))}
+      </div>
+
       <LabBox
         title="Practise the process end-to-end"
         body="Methodology only sticks when you run it whole. TryHackMe's Jr Penetration Tester path works through these same phases in order against live targets; HTB Academy's Penetration Testing Process module teaches the structure, and VulnHub VMs are where you run a full engagement unguided — scope notes, enumeration, exploitation, privesc and a written report."

@@ -264,6 +264,123 @@ export const METHODOLOGY_STEPS: LabStep[] = [
   },
 ];
 
+export interface MethodologyFramework {
+  tag: string;
+  name: string;
+  what: string;
+  phases: string[];
+  adds: string;
+  linkLabel: string;
+  url: string;
+  note?: string;
+}
+
+export const METHODOLOGY_FRAMEWORKS: MethodologyFramework[] = [
+  {
+    tag: "NIST · US GOVERNMENT GUIDE",
+    name: "NIST SP 800-115 — Technical Guide to Information Security Testing and Assessment",
+    what: "The formal US government guide to planning and running security tests. Written for assessors who need a defensible, repeatable process — strong on rules of engagement, safety, and reporting, not just on hacking technique.",
+    phases: [
+      "Planning — goals, scope, rules of engagement, approvals and logistics agreed before any testing",
+      "Discovery — information gathering and scanning: network discovery, port/service identification, vulnerability scanning",
+      "Attack — gaining access, escalating privileges, browsing the system, installing tools, only where discovery shows a viable path",
+      "Reporting — analysis, documentation of findings and remediation, presented alongside the test activity",
+    ],
+    adds: "Adds the engagement discipline the other frameworks assume: formal planning, documented rules of engagement, and reporting treated as a phase in its own right. The best reference for how a real, authorised engagement should be structured end to end.",
+    linkLabel: "NIST SP 800-115 (final)",
+    url: "https://csrc.nist.gov/pubs/sp/800/115/final",
+  },
+  {
+    tag: "MITRE · ATTACKER BEHAVIOUR",
+    name: "MITRE ATT&CK",
+    what: "Not a step-by-step methodology but a catalogue of how real attackers actually behave, organised by tactic (the goal) and technique (how they do it) — for example T1003, OS Credential Dumping. Continuously updated from real-world intrusions.",
+    phases: [
+      "Reconnaissance — gathering information about the target before interaction",
+      "Resource Development — building or buying infrastructure, accounts and capabilities",
+      "Initial Access — getting a first foothold (phishing, exploiting a public-facing app, valid accounts)",
+      "Execution, Persistence & Privilege Escalation — running code, staying in, and gaining higher rights",
+      "Defense Evasion, Credential Access & Discovery — avoiding detection while mapping the environment and collecting credentials",
+      "Lateral Movement, Collection & Command and Control — moving through the network and gathering data under attacker control",
+      "Exfiltration & Impact — stealing the data, or disrupting, encrypting or destroying systems",
+    ],
+    adds: "Adds the attacker's point of view. Instead of reporting “a bug was found”, you can map a finding to a real technique an adversary would use next — which is how defenders prioritise fixes and build detections.",
+    linkLabel: "attack.mitre.org",
+    url: "https://attack.mitre.org/",
+  },
+  {
+    tag: "OWASP · WEB TESTING MANUAL",
+    name: "OWASP Web Security Testing Guide (WSTG) v4.2",
+    what: "The concrete how-to-test manual for web applications: around 90 numbered tests across 12 categories, each with how to test, what to look for, and remediation. Where the OWASP Top 10 names the risks, the WSTG tells you how to test for them.",
+    phases: [
+      "Information Gathering — fingerprinting, search-engine discovery, configuration and deployment review",
+      "Authentication & Session Management — credential transport, account lockout, session fixation and token analysis",
+      "Authorization & Access Control — directory traversal, privilege escalation, insecure direct object references",
+      "Data Validation & Input Testing — reflected/stored XSS, SQL, LDAP, XML and command injection, HTTP splitting",
+      "Error Handling, Cryptography & Business Logic — weak TLS, padding oracles, workflow and payment-logic abuse",
+      "Client-Side Testing — DOM XSS, CORS, clickjacking, WebSockets and storage checks",
+    ],
+    adds: "Adds test-level detail: numbered, repeatable test cases (e.g. WSTG-INFO-02) you can cite in a report, instead of a general “test for XSS”. The working checklist behind the OWASP tab in this platform.",
+    linkLabel: "wstg.owasp.org",
+    url: "https://wstg.owasp.org/",
+  },
+  {
+    tag: "OWASP · VERIFICATION STANDARD",
+    name: "OWASP Application Security Verification Standard (ASVS) v5.0",
+    what: "A standard of 345 numbered requirements for what “secure” actually means for an application, organised in three assurance levels. It defines the pass/fail bar before testing starts, rather than only listing bugs found afterwards.",
+    phases: [
+      "Level 1 — for all applications: the baseline every app should meet, largely testable with automated and simple manual checks",
+      "Level 2 — for applications handling sensitive data: the recommended standard for most apps, requiring deeper verification",
+      "Level 3 — for the highest assurance: military, health, critical infrastructure and similarly high-risk systems",
+      "Verification areas — encoding & sanitization, validation, session management, access control, cryptography, data protection, communications, and more, each with numbered requirements",
+    ],
+    adds: "Adds criteria. A WSTG test tells you how to probe; an ASVS requirement (with its ID and level) tells you whether what you found is actually a failure, and how serious that failure is against an agreed standard.",
+    linkLabel: "asvs.owasp.org",
+    url: "https://asvs.owasp.org/",
+  },
+  {
+    tag: "OWASP · MOBILE",
+    name: "OWASP Mobile Application Security Testing Guide (MASTG) v2.0 + MASVS",
+    what: "The mobile equivalent of the WSTG/ASVS pair: the MASVS sets the security requirements for iOS and Android apps, and the MASTG provides around 294 tests for verifying them — data storage, cryptography, authentication, network communication, platform interaction and code quality.",
+    phases: [
+      "MASVS — the requirements standard: what a secure mobile app must do, by category and control",
+      "MASTG — the testing guide: platform-specific tests for Android and iOS that verify each MASVS control",
+      "Test areas include — insecure data storage, weak cryptography, insecure authentication/authorisation, network communication, platform interaction, code quality and resilience against reverse engineering",
+    ],
+    adds: "Adds mobile coverage — this platform previously had nothing mobile-specific. Mobile apps fail in different places (local storage, deep links, certificate pinning, reverse engineering), and this is the public standard for testing them.",
+    linkLabel: "mas.owasp.org",
+    url: "https://mas.owasp.org/",
+  },
+  {
+    tag: "OISSG · 2006 · ARCHIVED",
+    name: "ISSAF — Information Systems Security Assessment Framework",
+    what: "An older, peer-reviewed assessment framework from the Open Information Systems Security Group (OISSG), published in 2006 (v0.2.1) and no longer maintained. Included here as a learning reference for its clear attacker progression — not as a current guide, and its tool-specific advice is out of date.",
+    phases: [
+      "Phase 1 — Planning and Preparation: scope, agreements and preparation before testing",
+      "Phase 2 — Assessment (9 steps): information gathering; network mapping; vulnerability identification; penetration; gaining access and privilege escalation; further enumeration; compromising remote users/sites; maintaining access; covering tracks",
+      "Phase 3 — Reporting, Clean-up and Destroy Artefacts: report findings and remove test files, accounts and artefacts created during the test",
+    ],
+    adds: "Adds a detailed, memorable 9-step model of how an attacker progresses through a target, plus an explicit clean-up phase many newer summaries skip. Useful for learning adversarial thinking and for building your own checklist — use current guides (NIST, WSTG) for present-day technique.",
+    linkLabel: "ISSAF overview — FutureLearn (archived reference)",
+    url: "https://www.futurelearn.com/info/courses/ethical-hacking-an-introduction/0/steps/71521",
+    note: "The original OISSG site is no longer maintained, so this links to a course page that reproduces and references the 2006 framework rather than to the defunct original.",
+  },
+  {
+    tag: "PCI SSC · COMPLIANCE",
+    name: "PCI DSS Penetration Testing Guidance",
+    what: "The Payment Card Industry Security Standards Council's guidance on penetration testing for PCI DSS — the compliance-driven side of testing for any organisation that stores, processes or transmits cardholder data. It interprets PCI DSS Requirement 11.3 (now 11.4 in v4.x).",
+    phases: [
+      "Scope — identify the cardholder data environment (CDE) and everything in scope for testing",
+      "Testing — penetration tests at least annually and after significant changes, covering internal and external testing",
+      "Segmentation testing — verify that segmentation controls isolating the CDE actually work, at least every six months / annually depending on role",
+      "Independence & qualifications — the tester must be organisationally independent of the systems being tested and suitably qualified",
+      "Reporting & remediation — document findings, remediate, and retest to confirm fixes",
+    ],
+    adds: "Adds the regulated-work reality: fixed testing frequency, segmentation validation, tester independence, and evidence that survives an audit. Shows how pen-testing changes when a compliance standard, not just good practice, defines the scope.",
+    linkLabel: "PCI SSC — Penetration Testing Guidance (PDF)",
+    url: "https://listings.pcisecuritystandards.org/minisite/en/docs/information_supplement_11.3.pdf",
+  },
+];
+
 export const PORTS: [string, string][] = [
   ["21", "FTP — anonymous login, cleartext creds"],
   ["22", "SSH — brute force, key auth, tunnelling"],

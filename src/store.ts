@@ -54,7 +54,25 @@ const STORAGE_KEY = "pen-study.progress.v1";
 const QUIZ_ROUND_LENGTHS: Record<string, number> = {
   v23: 5,
   practice24: 5,
+  practice25: 5,
+  practice26: 5,
+  practice27: 5,
 };
+
+/* Daily rounds are generated deterministically by date in the client
+   from the question bank (round id `daily-YYYY-MM-DD`). They are real
+   rounds of 5, but only for the day they are dated: the date in the
+   round id must match the study day being earned, so a daily round
+   cannot be replayed on a later day to earn that later day. */
+const DAILY_ROUND_ID = /^daily-(\d{4}-\d{2}-\d{2})$/;
+
+function quizRoundLength(roundId: string, todayKey: string): number | undefined {
+  const fixed = QUIZ_ROUND_LENGTHS[roundId];
+  if (fixed !== undefined) return fixed;
+  const m = DAILY_ROUND_ID.exec(roundId);
+  if (m && m[1] === todayKey) return 5;
+  return undefined;
+}
 
 /* Earn checks for the non-quiz daily tasks. `correct` is the index of
    the right option in the client's option list. */
@@ -168,7 +186,7 @@ export function completeQuizRound(args: {
   today_key: string;
 }): { earned_now: boolean; progress: Progress } {
   const { round_id, score, learned, today_key } = args;
-  const total = QUIZ_ROUND_LENGTHS[round_id];
+  const total = quizRoundLength(round_id, today_key);
   if (total === undefined) throw new Error("Unknown quiz round.");
   if (score < 0 || score > total || learned < 0 || learned > total) {
     throw new Error("That result is out of range for this round.");

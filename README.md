@@ -77,9 +77,9 @@ contains **no personal data whatsoever**:
 - The study times in the Today tab are generic example wordings, not
   anyone's real shift times. Set your own in `src/data.ts`
   (`taskFor`) and in the Today tab footer in `src/App.tsx`.
-- Quiz progress starts at zero. The example quiz rounds (Quiz v23 and
-  Practice Round 24) are example questions only — no scores and no
-  personal quiz history.
+- Quiz progress starts at zero. The example quiz rounds (the Daily
+  round, Quiz v23 and Practice Rounds 24–27) are example questions
+  only — no scores and no personal quiz history.
 - No database is included and none is created: there is no server.
 
 ## What's inside
@@ -92,10 +92,15 @@ contains **no personal data whatsoever**:
   and a lab link on every card.
 - **Labs** — a 6-step start-here route and 11 honestly labelled
   platforms, plus a lab map per topic.
-- **Certificate Quiz** — Quiz v23 and Practice Round 24, five
-  scenario questions each, one per course (Courses 1–5), one question
-  at a time, with **Hint** and **I don't know** buttons only.
-- **Methodology** — OSSTMM / PTES, six phases.
+- **Certificate Quiz** — a Daily round with five fresh questions
+  every day (one per course, drawn from a 150-question bank — 30 per
+  course, no repeats for 30 days), plus Quiz v23 and Practice Rounds
+  24–27, five scenario questions each, one per course (Courses 1–5),
+  one question at a time, with **Hint** and **I don't know** buttons
+  only.
+- **Methodology** — OSSTMM / PTES, six phases, plus seven public
+  frameworks (NIST SP 800-115, MITRE ATT&CK, OWASP WSTG, OWASP ASVS,
+  OWASP MASTG + MASVS, ISSAF, PCI DSS Penetration Testing Guidance).
 - **OWASP Top 10** — the 2021 list with a test focus and a lab per
   row.
 - **Command Shelf** — 10 essential Kali / Debian commands.
