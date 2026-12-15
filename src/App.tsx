@@ -1,35 +1,35 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  COMMANDS,
-  ENTRIES,
-  OWASP,
-  QUIZ_HINTS,
-  QUIZ_ROUNDS,
-  TOPICS,
-  calcStreak,
-  cmdLabs,
-  dateKey,
-  earnCheckFor,
-  labsFor,
-  owaspLabs,
-  shiftFor,
-  taskFor,
-  type LabLink,
+COMMANDS,
+ENTRIES,
+OWASP,
+QUIZ_HINTS,
+QUIZ_ROUNDS,
+TOPICS,
+calcStreak,
+cmdLabs,
+dateKey,
+earnCheckFor,
+labsFor,
+owaspLabs,
+shiftFor,
+taskFor,
+type LabLink,
 } from "./data";
-import {
-  AI_LABS,
-CHECKLIST,
-  COURSE_CARDS,
-  COURSE_LAB_CARDS,
-  LAB_PLATFORMS,
-  LAB_ROUTE,
-  LAB_TOPICS,
-  METHODOLOGY_FRAMEWORKS,
-  METHODOLOGY_STEPS,
-  PORTS,
-  SOURCES,
-} from "./content";
 import { dailyRoundFor } from "./daily-bank";
+import {
+AI_LABS,
+CHECKLIST,
+COURSE_CARDS,
+COURSE_LAB_CARDS,
+LAB_PLATFORMS,
+LAB_ROUTE,
+LAB_TOPICS,
+METHODOLOGY_FRAMEWORKS,
+METHODOLOGY_STEPS,
+PORTS,
+SOURCES,
+} from "./content";
 import {
   answerEarnCheck,
   clearInProgress,
@@ -41,6 +41,15 @@ import {
   type InProgressRound,
   type Progress,
 } from "./store";
+import {
+  GLOSSARY,
+  PLAIN_COMMANDS,
+  PLAIN_LIBRARY,
+  PLAIN_METHOD_STEPS,
+  PLAIN_OWASP,
+  PLAIN_PORTS,
+  START_PATH,
+} from "./beginner";
 
 type TabId =
   | "today"
@@ -54,21 +63,22 @@ type TabId =
   | "checklist"
   | "sources";
 
-const TABS: { id: TabId; label: string; short: string }[] = [
-  { id: "today", label: "Today", short: "Today" },
-  { id: "library", label: "Library", short: "Library" },
-  { id: "labs", label: "Labs", short: "Labs" },
-  { id: "cert-quiz", label: "Certificate Quiz", short: "Quiz" },
-  { id: "methodology", label: "Methodology", short: "Method" },
-  { id: "owasp", label: "OWASP Top 10", short: "OWASP" },
-  { id: "commands", label: "Command Shelf", short: "Commands" },
-  { id: "ports", label: "Ports", short: "Ports" },
-  { id: "checklist", label: "Pre-flight Checklist", short: "Checklist" },
-  { id: "sources", label: "Sources", short: "Sources" },
+const TABS: { id: TabId; label: string }[] = [
+  { id: "today", label: "Today" },
+  { id: "library", label: "Library" },
+  { id: "labs", label: "Labs" },
+  { id: "cert-quiz", label: "Certificate Quiz" },
+  { id: "methodology", label: "Methodology" },
+  { id: "owasp", label: "OWASP Top 10" },
+  { id: "commands", label: "Command Shelf" },
+  { id: "ports", label: "Ports" },
+  { id: "checklist", label: "Pre-flight Checklist" },
+  { id: "sources", label: "Sources" },
 ];
 
 /* ---------- shared bits ---------- */
 
+/** Renders **bold** spans in a plain-text segment. */
 function Bold({ text }: { text: string }) {
   const segs = text.split("**");
   if (segs.length === 1) return <>{text}</>;
@@ -87,6 +97,7 @@ function Bold({ text }: { text: string }) {
   );
 }
 
+/** Renders `code` spans marked with backticks (and **bold**) in text. */
 function Rich({ text }: { text: string }) {
   const parts = text.split("`");
   return (
@@ -119,7 +130,7 @@ function LabLinks({ links }: { links: LabLink[] }) {
           rel="noopener"
           className="text-[0.82rem] font-bold text-[var(--accent)] border border-[var(--border)] bg-[var(--surface2)] rounded-full px-3 py-1.5 inline-flex items-center min-h-9"
         >
-          {name} ↗
+          {name}
         </a>
       ))}
     </div>
@@ -175,70 +186,113 @@ function CmdBlock({ cmd }: { cmd: string }) {
   );
 }
 
-function SectionHead({ title }: { title: string }) {
+function SectionHead({ title, intro }: { title: string; intro?: string }) {
   return (
-    <h2 className="text-[1.5rem] font-extrabold leading-tight mt-7 mb-1.5">
-      {title}
-    </h2>
+    <div className="mt-7 mb-1.5">
+      <h2 className="text-[1.6rem] font-extrabold leading-tight tracking-tight m-0">
+        {title}
+      </h2>
+      {intro ? (
+        <p className="text-[var(--dim)] text-[0.95rem] leading-relaxed mt-1.5 mb-0 max-w-[42rem]">
+          {intro}
+        </p>
+      ) : null}
+    </div>
   );
 }
 
+/** One plain-English line before the reference detail. */
+function Plain({ text }: { text?: string }) {
+  if (!text) return null;
+  return (
+    <p className="text-[0.93rem] leading-relaxed m-0 mb-1.5">
+      <strong className="text-[var(--accent)]">In plain words:</strong> {text}
+    </p>
+  );
+}
+
+function GlossaryFold() {
+  return (
+    <details className={foldCls}>
+      <summary className={foldSummaryCls}>Words explained — glossary</summary>
+      <dl className="grid sm:grid-cols-2 gap-x-6 gap-y-2.5 mt-3 mb-1">
+        {GLOSSARY.map(([term, def]) => (
+          <div key={term} className="text-[0.92rem] leading-relaxed">
+            <dt className="font-bold inline">{term} — </dt>
+            <dd className="inline text-[var(--dim)] m-0">{def}</dd>
+          </div>
+        ))}
+      </dl>
+    </details>
+  );
+}
+
+const cardCls =
+  "bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-[18px] shadow-[0_0_0_1px_rgba(45,255,196,0.04),0_10px_30px_rgba(0,0,0,0.35)]";
 const tagCls =
-  "font-mono text-[0.7rem] font-semibold tracking-wider uppercase text-[var(--accent)] bg-[var(--accent-soft)] inline-block px-2.5 py-1 rounded-md mb-2";
+  "font-mono text-[0.7rem] font-semibold tracking-wider uppercase text-[var(--accent)] bg-[var(--chip)] inline-block px-2.5 py-1 rounded-md mb-2";
 const foldCls =
-  "bg-[var(--surface)] border border-[var(--border)] rounded-2xl px-[18px] pb-4 mt-4 shadow-[var(--shadow)]";
+  "bg-[var(--surface)] border border-[var(--border)] rounded-xl px-[18px] pb-4 mt-4";
 const foldSummaryCls =
   "cursor-pointer font-extrabold text-[1.02rem] pt-3 pb-1";
 
-/** Streak ring: a circle that fills with the current streak (out of 14). */
-function StreakRing({ streak, size = 92 }: { streak: number; size?: number }) {
-  const r = 40;
-  const c = 2 * Math.PI * r;
-  const frac = Math.min(1, streak / 14);
+/* ---------- Start here (beginners) ---------- */
+
+function StartHere({ onGoto }: { onGoto: (tab: TabId) => void }) {
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 96 96"
-      className="streak-ring shrink-0"
-      role="img"
-      aria-label={`${streak} day streak`}
-    >
-      <circle cx="48" cy="48" r={r} fill="none" stroke="rgba(255,255,255,0.25)" strokeWidth="8" />
-      <circle
-        cx="48"
-        cy="48"
-        r={r}
-        fill="none"
-        stroke="#5eead4"
-        strokeWidth="8"
-        strokeLinecap="round"
-        strokeDasharray={c}
-        strokeDashoffset={c * (1 - frac)}
-      />
-      <text
-        x="48"
-        y="45"
-        textAnchor="middle"
-        fill="#ffffff"
-        fontSize="26"
-        fontWeight="800"
-        transform="rotate(90 48 48)"
-      >
-        {streak}
-      </text>
-      <text
-        x="48"
-        y="62"
-        textAnchor="middle"
-        fill="rgba(255,255,255,0.85)"
-        fontSize="10"
-        fontWeight="700"
-        transform="rotate(90 48 48)"
-      >
-        day streak
-      </text>
-    </svg>
+    <section aria-label="Start here — beginner path" className="mt-5">
+      <div className="rounded-2xl bg-[#02040a] border border-[#2dffc4]/40 shadow-[0_0_32px_rgba(45,255,196,0.15)] text-white p-5 sm:p-7">
+        <p className="font-mono text-[0.72rem] font-semibold tracking-widest uppercase text-[#2dffc4] m-0">
+          &gt;_ new to security? start here
+        </p>
+        <h2 className="text-[1.5rem] sm:text-[1.8rem] font-extrabold leading-tight tracking-tight mt-2 mb-2">
+          Learn penetration testing, step by step
+        </h2>
+        <p className="text-[#9db0d0] text-[0.95rem] leading-relaxed m-0 max-w-[44rem]">
+          <strong className="text-white">Cybersecurity</strong> is protecting
+          computers, accounts and data.{" "}
+          <strong className="text-white">Penetration testing</strong> is
+          breaking in on purpose — with written permission — to find the holes
+          first. Follow the 7 steps below in order. Each step says what to
+          learn, where it lives here, and a safe lab to try.
+        </p>
+        <p className="text-[#9db0d0] text-[0.9rem] leading-relaxed mt-3 mb-0">
+          <strong className="text-white">One rule:</strong> only test systems
+          you own or have written permission to test. Labs are built for this.
+        </p>
+      </div>
+      <ol className="list-none m-0 p-0 grid gap-3 mt-3 sm:grid-cols-2">
+        {START_PATH.map((step) => (
+          <li key={step.n} className={cardCls}>
+            <div className="flex gap-3 items-start">
+              <span
+                aria-hidden="true"
+                className="shrink-0 w-8 h-8 rounded-full bg-[var(--accent)] text-[var(--on-accent)] font-extrabold flex items-center justify-center"
+              >
+                {step.n}
+              </span>
+              <div className="min-w-0">
+                <h3 className="font-bold leading-snug m-0">{step.title}</h3>
+                <p className="text-[var(--dim)] text-[0.92rem] leading-relaxed mt-1 mb-0">
+                  {step.learn}
+                </p>
+                <div className="flex flex-wrap gap-1.5 mt-2.5">
+                  <button
+                    type="button"
+                    onClick={() => onGoto(step.tab as TabId)}
+                    className="text-[0.82rem] font-bold text-[var(--on-accent)] bg-[var(--accent)] rounded-full px-3 py-1.5 inline-flex items-center min-h-9 border border-[var(--accent)] cursor-pointer"
+                  >
+                    {step.tabLabel} →
+                  </button>
+                </div>
+                <LabLinks links={step.links} />
+              </div>
+            </div>
+          </li>
+        ))}
+      </ol>
+      <GlossaryFold />
+    </section>
   );
 }
 
@@ -338,68 +392,83 @@ function TodayTab({
 
   return (
     <section aria-label="Today's task and streak">
-      <div className="hero rounded-[20px] p-5 sm:p-6 mt-4 flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-5">
-        <div className="flex items-center gap-4 sm:contents">
-          <StreakRing streak={streak.streak} />
-          <div className="min-w-0 flex-1">
-          <p className="m-0 text-[0.78rem] font-mono tracking-widest uppercase opacity-80">
-            {today.toLocaleDateString("en-GB", {
-              weekday: "long",
-              day: "numeric",
-              month: "long",
-              year: "numeric",
-            })}
-          </p>
-          <h1 className="text-[1.5rem] sm:text-[1.8rem] font-extrabold leading-tight m-0 mt-1">
-            {earnedToday
-              ? "Today earned — nice work."
-              : shift === "OFF"
-                ? "Deep session day. Make it count."
-                : "Ten focused minutes is enough today."}
-          </h1>
-          <p className="m-0 mt-1 text-[0.95rem] opacity-90">
+      <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2 pt-2.5">
+        <h1 className="text-[1.35rem] font-extrabold leading-tight m-0">
+          {today.toLocaleDateString("en-GB", {
+            weekday: "long",
+            day: "numeric",
+            month: "long",
+            year: "numeric",
+          })}
+        </h1>
+        <div className="flex flex-wrap gap-2 items-center">
+          <span
+            className={`font-mono text-[0.72rem] font-semibold tracking-wider uppercase px-2.5 py-1.5 rounded-full whitespace-nowrap ${
+              shift === "OFF"
+                ? "bg-[var(--chip)] text-[var(--text)]"
+                : "bg-[var(--accent)] text-[var(--accent-ink)]"
+            }`}
+          >
             {shift === "D"
-              ? "Day shift"
+              ? "Day shift · 06:00–18:00"
               : shift === "N"
-                ? "Night shift"
+                ? "Night shift · 18:00–06:00"
                 : "Off day"}
-          </p>
-        </div>
-        </div>
-        <div className="flex gap-5 text-center">
-          <div>
-            <div className="text-[1.6rem] font-extrabold leading-none">{streak.best}</div>
-            <div className="text-[0.75rem] opacity-80 mt-1">best streak</div>
-          </div>
-          <div>
-            <div className="text-[1.6rem] font-extrabold leading-none">{streak.total14}</div>
-            <div className="text-[0.75rem] opacity-80 mt-1">/ 14 days</div>
-          </div>
+          </span>
         </div>
       </div>
 
-      <div className="card mt-4">
+      <div
+        className="flex flex-wrap items-center gap-x-[18px] gap-y-1.5 bg-[var(--surface)] border border-[var(--border)] rounded-xl px-3.5 py-2.5 mt-3.5 mb-3 text-[0.9rem]"
+        aria-label="Streak summary"
+      >
+        <span>
+          <b className="text-[1.15rem] leading-none">{streak.streak}</b>{" "}
+          <span className="text-[var(--dim)] text-[0.82rem]">day streak</span>
+        </span>
+        <span>
+          <b className="text-[1.15rem] leading-none">{streak.best}</b>{" "}
+          <span className="text-[var(--dim)] text-[0.82rem]">best</span>
+        </span>
+        <span>
+          <b className="text-[1.15rem] leading-none">{streak.total14}</b>{" "}
+          <span className="text-[var(--dim)] text-[0.82rem]">/ 14 days done</span>
+        </span>
+        <span className="sm:ml-auto font-bold">
+          {earnedToday ? (
+            <span className="text-[var(--accent)]">Earned ✓</span>
+          ) : (
+            <>
+              Not earned yet{" "}
+              {shift === "N" ? (
+                <span className="text-[var(--dim)] text-[0.82rem] font-semibold">
+                  · by 18:00
+                </span>
+              ) : null}
+            </>
+          )}
+        </span>
+      </div>
+
+      <div className={`${cardCls} ${earnedToday ? "border-[var(--accent)]" : ""}`}>
         <span className={tagCls}>Today's task · {info.kind}</span>
-        <h3 className="text-[1.15rem] font-bold leading-snug mt-1.5 mb-1">
+        <h3 className="text-[1.1rem] font-bold leading-snug mt-1.5 mb-1">
           {info.task.t}
         </h3>
-        <p className="text-[var(--dim)] text-[0.93rem] leading-relaxed m-0 mb-1.5">
+        <p className="text-[var(--dim)] text-[0.92rem] leading-relaxed m-0 mb-1.5">
           {info.task.b}
         </p>
         <div className="flex flex-wrap gap-2 mt-3">
           <button
             type="button"
             onClick={() => onGoto(info.task.tab as TabId)}
-            className="font-bold text-[0.9rem] px-4 py-2 rounded-full border border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)] cursor-pointer min-h-[44px]"
+            className="font-bold text-[0.85rem] px-3 py-1.5 rounded-full border border-[var(--border)] bg-[var(--surface2)] text-[var(--text)] cursor-pointer min-h-[42px]"
           >
             {info.task.label} →
           </button>
-          <span className="self-center text-[0.88rem] font-bold text-[var(--accent)]">
-            {earnedToday ? "Earned ✓" : "Not earned yet"}
-          </span>
         </div>
 
-        <div className="mt-4 pt-4 border-t border-dashed border-[var(--border)]">
+        <div className="mt-3.5 pt-3 border-t border-dashed border-[var(--border)]">
           <span className="font-mono text-[0.7rem] font-semibold tracking-wider uppercase text-[var(--accent)] block mb-1.5">
             {earnedToday
               ? "Today earned ✓"
@@ -461,6 +530,8 @@ function TodayTab({
         </div>
       </div>
 
+      <StartHere onGoto={onGoto} />
+
       <details className={foldCls}>
         <summary className={foldSummaryCls}>Last 14 days &amp; next up</summary>
         <h3 className="text-[0.95rem] font-bold mt-2 mb-0.5">Last 14 days</h3>
@@ -506,9 +577,6 @@ function TodayTab({
           ))}
         </div>
         <h3 className="text-[0.95rem] font-bold mt-4 mb-0.5">Next up</h3>
-        <p className="text-[0.82rem] text-[var(--dim)] mt-0 mb-2">
-          Your rota, next 4 days.
-        </p>
         <div className="grid gap-1.5">
           {nextDays.map(({ d, sh, title }) => (
             <div
@@ -571,9 +639,9 @@ function QuizTab({
   const [hintShown, setHintShown] = useState(
     () => saved?.hint_shown ?? false,
   );
-  const [resumed, setResumed] = useState(() => saved !== null);
   const [doneMsg, setDoneMsg] = useState("");
   const [submitError, setSubmitError] = useState("");
+  const [resumed, setResumed] = useState(() => saved !== null);
   const submittedSig = useRef("");
 
   const daily = useMemo(() => dailyRoundFor(todayKey), [todayKey]);
@@ -683,8 +751,8 @@ function QuizTab({
 
   return (
     <section aria-label="Certificate Quiz">
-      <SectionHead title="Google Cybersecurity Certificate — Daily Quiz" />
-      <div className="card mt-3 !p-4 sm:!p-6">
+      <SectionHead title="Certificate Quiz" intro="Five questions a day, one per course (Courses 1–5 of the Google Cybersecurity Certificate). Finishing a round earns today. Wrong answers are explained — that is how you learn." />
+      <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-4 sm:p-5 shadow-[0_1px_3px_rgba(20,40,25,0.08),0_8px_24px_rgba(20,40,25,0.06)] mt-3">
         <div className="flex flex-wrap gap-2.5 items-center justify-between mb-1.5">
           <div
             className="flex flex-wrap gap-2"
@@ -708,7 +776,7 @@ function QuizTab({
                 onClick={() => reset(id)}
                 className={`px-3.5 py-2 rounded-full border font-bold text-[0.88rem] cursor-pointer min-h-9 ${
                   roundId === id
-                    ? "bg-[var(--accent)] text-[var(--accent-ink)] border-[var(--accent)]"
+                    ? "bg-[var(--accent)] text-[var(--on-accent)] border-[var(--accent)]"
                     : "bg-[var(--surface)] text-[var(--text)] border-[var(--border)]"
                 }`}
               >
@@ -717,7 +785,7 @@ function QuizTab({
             ))}
           </div>
           <span
-            className="font-mono text-[0.85rem] bg-[var(--accent-soft)] text-[var(--accent)] px-3 py-1.5 rounded-full font-semibold"
+            className="font-mono text-[0.85rem] bg-[var(--chip)] px-3 py-1.5 rounded-full font-semibold"
             aria-live="polite"
           >
             Score: {score} / {total}
@@ -770,15 +838,16 @@ function QuizTab({
                     </span>
                     <span>
                       <strong>{q.course}:</strong> {q.options[q.correct] ?? ""}
+                      {st !== true ? (
+                        <span className="block text-[var(--dim)] mt-0.5">
+                          {q.explain}
+                        </span>
+                      ) : null}
                     </span>
                   </div>
                 );
               })}
             </div>
-            <p className="text-[var(--dim)] text-[0.9rem] mt-2.5 mb-0">
-              Want any of them again? Restart the round below, or drill the
-              topic in the Labs tab.
-            </p>
           </div>
         ) : (
           <div className="pt-4">
@@ -841,7 +910,7 @@ function QuizTab({
               <div className="mt-2.5 bg-[var(--surface2)] rounded-[10px] px-3.5 py-3 text-[0.92rem] text-[var(--dim)]">
                 <strong className="text-[var(--text)]">
                   {resolved === "learned"
-                    ? `No guessing needed — the answer is “${item.options[item.correct] ?? ""}”. `
+                    ? `The answer is “${item.options[item.correct] ?? ""}”. `
                     : resolved === true
                       ? "Correct. "
                       : `Not quite — the correct answer is “${item.options[item.correct] ?? ""}”. `}
@@ -857,7 +926,7 @@ function QuizTab({
                     setCurrentQ((c) => c + 1);
                     setHintShown(false);
                   }}
-                  className="px-[18px] py-2.5 min-h-11 rounded-full border border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)] font-extrabold text-[0.92rem] cursor-pointer"
+                  className="px-[18px] py-2.5 min-h-11 rounded-full border border-[var(--accent)] bg-[var(--accent)] text-[var(--on-accent)] font-extrabold text-[0.92rem] cursor-pointer"
                 >
                   {currentQ === total - 1
                     ? "See my result →"
@@ -948,14 +1017,14 @@ function QuizTab({
                       : a.round_id === "v23"
                         ? "Quiz v23"
                         : a.round_id === "practice24"
-                          ? "Practice Round 24"
-                          : a.round_id === "practice25"
-                            ? "Practice Round 25"
-                            : a.round_id === "practice26"
-                              ? "Practice Round 26"
-                              : a.round_id === "practice27"
-                                ? "Practice Round 27"
-                                : a.round_id}
+                        ? "Practice Round 24"
+                        : a.round_id === "practice25"
+                          ? "Practice Round 25"
+                          : a.round_id === "practice26"
+                            ? "Practice Round 26"
+                            : a.round_id === "practice27"
+                              ? "Practice Round 27"
+                              : a.round_id}
                   </strong>{" "}
                   ·{" "}
                   {new Date(`${a.date}T12:00:00`).toLocaleDateString("en-GB", {
@@ -978,16 +1047,12 @@ function QuizTab({
 
       <details className={foldCls}>
         <summary className={foldSummaryCls}>
-          The five courses in scope &amp; their lab drills
+          Courses 1–5 &amp; lab drills
         </summary>
-        <h3 className="font-bold mt-4 mb-1.5">The five courses in scope</h3>
-        <p className="text-[var(--dim)] text-[0.95rem] m-0">
-          Strictly Courses 1–5 of the 8-course certificate. Courses 6, 7 and 8
-          have not been started in this quiz series yet.
-        </p>
+        <h3 className="font-bold mt-4 mb-1.5">Courses 1–5</h3>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3.5 mt-3.5">
           {COURSE_CARDS.map((c) => (
-            <div key={c.cnum} className="card card-hover">
+            <div key={c.cnum} className={cardCls}>
               <span className={tagCls}>{c.cnum}</span>
               <h3 className="font-bold mt-0 mb-1.5">{c.title}</h3>
               <p className="text-[var(--dim)] text-[0.92rem] m-0 leading-relaxed">
@@ -997,17 +1062,9 @@ function QuizTab({
           ))}
         </div>
         <h3 className="font-bold mt-6 mb-1.5">Drill each course in a lab</h3>
-        <p className="text-[var(--dim)] text-[0.95rem] m-0">
-          The quiz tests recognition; these known labs build the thing being
-          recognised. One lab route per course — and two commonly confused topics
-          get a hands-on fix: SSH vs RDP stops being a fact to memorise once
-          you've connected both ways (Bandit is SSH; HTB's Explosion machine
-          is RDP), and Availability under DoS/DDoS is covered in TryHackMe's
-          networking rooms.
-        </p>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3.5 mt-3.5">
           {COURSE_LAB_CARDS.map((c) => (
-            <div key={c.cnum} className="card card-hover">
+            <div key={c.cnum} className={cardCls}>
               <span className={tagCls}>{c.cnum}</span>
               <h3 className="font-bold mt-0 mb-1.5">{c.title}</h3>
               <p className="text-[var(--dim)] text-[0.92rem] m-0 leading-relaxed">
@@ -1043,18 +1100,16 @@ function TopicsFold() {
 
   return (
     <details className={foldCls}>
-      <summary className={foldSummaryCls}>Topics covered</summary>
+      <summary className={foldSummaryCls}>
+        Topics covered
+      </summary>
       <h3 className="font-bold mt-4 mb-1.5">Topics covered</h3>
-      <p className="text-[var(--dim)] text-[0.95rem] m-0">
-        Every topic covered in the example quiz rounds, grouped by course.
-        Search to check whether something has already come up.
-      </p>
       <div className="flex gap-2.5 flex-wrap my-3.5 items-center">
         <input
           type="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Search covered topics — try “CVSS”, “SOAR”, “ARP”, “JOIN”…"
+          placeholder="Search topics"
           aria-label="Search covered quiz topics"
           className="flex-1 min-w-60 px-3.5 py-2.5 border border-[var(--border)] rounded-[10px] bg-[var(--surface)] text-[var(--text)] text-[0.95rem] font-sans"
         />
@@ -1062,7 +1117,7 @@ function TopicsFold() {
           className="font-mono text-[0.82rem] text-[var(--dim)]"
           aria-live="polite"
         >
-          {shown} topics shown · {allTotal} covered in total
+          {shown} / {allTotal}
         </span>
       </div>
       <div
@@ -1113,15 +1168,9 @@ function TopicsFold() {
       ))}
       {shown === 0 ? (
         <div className="text-center text-[var(--dim)] py-6 border border-dashed border-[var(--border)] rounded-xl">
-          No covered topic matches that search.
+          No matches.
         </div>
       ) : null}
-      <div className="bg-[var(--amber-bg)] border border-[var(--border)] rounded-xl px-[18px] py-4 mt-4 text-[0.94rem] leading-relaxed">
-        <strong>What's next:</strong> the quiz continues in the same Courses
-        1–5 format — 5 scenario questions, one per course — starting with
-        Practice Round 24 above. Courses 6, 7 and 8 stay out of scope for
-        now.
-      </div>
     </details>
   );
 }
@@ -1138,12 +1187,16 @@ function LibraryTab() {
       .join(" ");
     const sourceLinks = (e.links ?? []).map((l) => l[0]).join(" ");
     const text =
-      `${e.tag} ${e.title} ${e.body} ${e.cmd ?? ""} ${e.meta ?? ""} lab practise practice ${labs} ${sourceLinks}`.toLowerCase();
+      `${e.tag} ${e.title} ${PLAIN_LIBRARY[e.title] ?? ""} ${e.body} ${e.cmd ?? ""} ${e.meta ?? ""} lab practise practice ${labs} ${sourceLinks}`.toLowerCase();
     return text.includes(query);
   });
 
   return (
     <section aria-label="Library">
+      <SectionHead
+        title="Library"
+        intro="Short reference cards. Each starts in plain words, then gives the detail and a lab to practise in. Search any word — try “Nmap”, “XSS” or “LLM”."
+      />
       <div className="bg-[var(--amber-bg)] border border-[var(--border)] rounded-xl px-[18px] py-3.5 mt-5 text-[0.94rem] leading-relaxed">
         <strong>Scope:</strong> only test systems you own or have written permission to test.
       </div>
@@ -1165,9 +1218,10 @@ function LibraryTab() {
       </div>
       <div className="grid gap-3.5 mt-4 sm:grid-cols-2 lg:grid-cols-3">
         {shown.map((e) => (
-          <article key={e.title} className="card card-hover">
+          <article key={e.title} className={cardCls}>
             <span className={tagCls}>{e.tag}</span>
             <h3 className="font-bold mt-0 mb-1.5 leading-snug">{e.title}</h3>
+            <Plain text={PLAIN_LIBRARY[e.title]} />
             <p className="text-[var(--dim)] text-[0.93rem] leading-relaxed m-0">
               {e.body}
             </p>
@@ -1192,10 +1246,10 @@ function LibraryTab() {
       </div>
       {shown.length === 0 ? (
         <div className="text-center text-[var(--dim)] py-6 border border-dashed border-[var(--border)] rounded-xl mt-4">
-          Nothing matches that search. Try a shorter term — “sql”, “scan”,
-          “shell”, “hash”.
+          No matches.
         </div>
       ) : null}
+      <GlossaryFold />
     </section>
   );
 }
@@ -1210,9 +1264,10 @@ function StepsGrid({
   return (
     <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
       {steps.map((s) => (
-        <div key={s.n} className="card card-hover">
+        <div key={s.n} className={cardCls}>
           <span className={tagCls}>{s.n}</span>
           <h3 className="font-bold mt-0 mb-1.5 leading-snug">{s.title}</h3>
+          <Plain text={PLAIN_METHOD_STEPS[s.title]} />
           <p className="text-[var(--dim)] text-[0.93rem] leading-relaxed m-0">
             <Rich text={s.body} />
           </p>
@@ -1225,19 +1280,14 @@ function StepsGrid({
 
 function LabBox({
   title,
-  body,
   links,
 }: {
   title: string;
-  body: string;
   links: LabLink[];
 }) {
   return (
-    <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl px-[18px] py-4 mt-[18px] shadow-[var(--shadow)]">
+    <div className="bg-[var(--surface)] border border-[var(--border)] rounded-xl px-[18px] py-4 mt-[18px]">
       <h3 className="font-bold mt-0 mb-1.5">{title}</h3>
-      <p className="text-[var(--dim)] text-[0.94rem] leading-relaxed m-0">
-        <Rich text={body} />
-      </p>
       <LabLinks links={links} />
     </div>
   );
@@ -1247,7 +1297,7 @@ function PlatformGrid({ items }: { items: typeof LAB_PLATFORMS }) {
   return (
     <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
       {items.map((p) => (
-        <article key={p.title} className={"card card-hover"}>
+        <article key={p.title} className={cardCls}>
           <span className={tagCls}>{p.cost}</span>
           <h3 className="font-bold mt-0 mb-1.5 leading-snug">{p.title}</h3>
           <p className="text-[var(--dim)] text-[0.93rem] leading-relaxed m-0">
@@ -1271,50 +1321,14 @@ function PlatformGrid({ items }: { items: typeof LAB_PLATFORMS }) {
 function LabsTab() {
   return (
     <section aria-label="Labs">
-      <SectionHead
-        title="Labs — practise everything in this library"
-      />
+      <SectionHead title="Labs" intro="Safe, legal practice targets built to be attacked. Start at step 01 and work down the route." />
       <h3 className="font-bold mt-4 mb-1.5">
-        Start here — a route through the labs
+        Route
       </h3>
-      <p className="text-[var(--dim)] text-[0.95rem] mt-0 mb-3">
-        In order. Each step makes the next one easier, and together they cover
-        everything else in this library.
-      </p>
       <StepsGrid steps={LAB_ROUTE} />
-      <h3 className="font-bold mt-6 mb-1.5">The platforms, honestly labelled</h3>
-      <p className="text-[var(--dim)] text-[0.95rem] mt-0 mb-3">
-        What each one is, what it costs to start, and which part of this
-        library it trains.
-      </p>
-      <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-        {LAB_PLATFORMS.map((p) => (
-          <article key={p.title} className="card card-hover">
-            <span className={tagCls}>{p.cost}</span>
-            <h3 className="font-bold mt-0 mb-1.5 leading-snug">{p.title}</h3>
-            <p className="text-[var(--dim)] text-[0.93rem] leading-relaxed m-0">
-              {p.body}
-            </p>
-            <div className="font-mono text-[0.78rem] text-[var(--dim)] mt-1.5">
-              {p.meta}
-            </div>
-            <div className="mt-3 pt-3 border-t border-dashed border-[var(--border)]">
-              <span className="font-mono text-[0.68rem] font-semibold tracking-wider uppercase text-[var(--dim)]">
-                Go to the lab
-              </span>
-              <LabLinks links={p.links} />
-            </div>
-          </article>
-        ))}
-      </div>
-      <h3 className="font-bold mt-6 mb-1.5">AI &amp; LLM labs — free and open</h3>
-      <p className="text-[var(--dim)] text-[0.95rem] mt-0 mb-3">
-        Attacking AI apps is the newest part of the job: prompt injection,
-        system-prompt leakage and agents that can be talked into misusing
-        their tools. These labs and courses are free to start — the OWASP
-        LLM Top 10 card at the end is the reference to keep open beside
-        them.
-      </p>
+      <h3 className="font-bold mt-6 mb-1.5">Platforms</h3>
+      <PlatformGrid items={LAB_PLATFORMS} />
+      <h3 className="font-bold mt-6 mb-1.5">AI &amp; LLM labs</h3>
       <PlatformGrid items={AI_LABS} />
       <h3 className="font-bold mt-6 mb-3">Which lab for which topic</h3>
       <div>
@@ -1345,19 +1359,15 @@ function LabsTab() {
 function MethodologyTab() {
   return (
     <section aria-label="Methodology">
-      <SectionHead
-        title="Methodology — how an engagement runs"
-      />
+      <SectionHead title="Methodology" intro="The agreed order of a pentest: permission first, report last. Frameworks below are the published rulebooks testers follow." />
       <div className="mt-4">
         <StepsGrid steps={METHODOLOGY_STEPS} />
       </div>
 
-      <SectionHead
-        title="The public frameworks — all seven, alongside PTES & OSSTMM"
-      />
+      <SectionHead title="Frameworks" />
       <div className="grid gap-3.5 mt-4">
         {METHODOLOGY_FRAMEWORKS.map((f) => (
-          <article key={f.name} className="card card-hover">
+          <article key={f.name} className={cardCls}>
             <span className={tagCls}>{f.tag}</span>
             <h3 className="font-bold mt-0 mb-1.5 leading-snug">{f.name}</h3>
             <p className="text-[var(--dim)] text-[0.93rem] leading-relaxed m-0">
@@ -1402,8 +1412,7 @@ function MethodologyTab() {
       </div>
 
       <LabBox
-        title="Practise the process end-to-end"
-        body="Methodology only sticks when you run it whole. TryHackMe's Jr Penetration Tester path works through these same phases in order against live targets; HTB Academy's Penetration Testing Process module teaches the structure, and VulnHub VMs are where you run a full engagement unguided — scope notes, enumeration, exploitation, privesc and a written report."
+        title="Practise"
         links={[
           [
             "TryHackMe — Jr Penetration Tester path",
@@ -1422,9 +1431,7 @@ function MethodologyTab() {
 function OwaspTab() {
   return (
     <section aria-label="OWASP Top 10">
-      <SectionHead
-        title="OWASP Top 10 — 2021"
-      />
+      <SectionHead title="OWASP Top 10 — 2021" intro="The ten most common website flaws, ranked by OWASP. Learn these and you understand most web attacks." />
       <div>
         {OWASP.map((row) => {
           const [id = "", name = "", desc = "", test = ""] = row;
@@ -1438,6 +1445,7 @@ function OwaspTab() {
               </div>
               <div>
                 <h3 className="font-bold mt-0 mb-1 leading-snug">{name}</h3>
+                <Plain text={PLAIN_OWASP[id]} />
                 <p className="text-[var(--dim)] text-[0.94rem] leading-relaxed m-0">
                   {desc}
                 </p>
@@ -1459,13 +1467,12 @@ function OwaspTab() {
 function CommandsTab() {
   return (
     <section aria-label="Command Shelf">
-      <SectionHead
-        title="Command shelf — Kali & Debian essentials"
-      />
+      <SectionHead title="Command Shelf" intro="Commands you type in a Linux terminal. Copy one, replace TARGET with your lab target, and run it only where you have permission." />
       <div className="grid gap-3.5 mt-4 sm:grid-cols-2 lg:grid-cols-3">
         {COMMANDS.map((x) => (
-          <article key={x.t} className="card card-hover">
+          <article key={x.t} className={cardCls}>
             <h3 className="font-bold mt-0 mb-1.5 leading-snug">{x.t}</h3>
+            <Plain text={PLAIN_COMMANDS[x.t]} />
             <CmdBlock cmd={x.c} />
             <p className="text-[var(--dim)] text-[0.93rem] leading-relaxed m-0">
               {x.n}
@@ -1475,8 +1482,7 @@ function CommandsTab() {
         ))}
       </div>
       <LabBox
-        title="Drill these commands in a lab"
-        body="OverTheWire Bandit turns the shell commands (SSH, `find`, `grep`, `cut`, netcat) into 34 levels. TryHackMe's Nmap rooms and HTB Academy's Network Enumeration with Nmap module give you live targets for the scanning half of this shelf."
+        title="Practise"
         links={[
           ["OverTheWire — Bandit", "https://overthewire.org/wargames/bandit/"],
           ["TryHackMe — free rooms", "https://tryhackme.com/free-rooms"],
@@ -1492,27 +1498,25 @@ function CommandsTab() {
 function PortsTab() {
   return (
     <section aria-label="Ports">
-      <SectionHead
-        title="Ports worth knowing cold"
-      />
+      <SectionHead title="Ports" intro="A port is a numbered door on a computer; each service uses its own. An open port tells you what to test next." />
       <div className="grid gap-2 mt-4 sm:grid-cols-2 lg:grid-cols-3">
         {PORTS.map(([port, note]) => (
           <div
             key={port}
-            className="flex gap-3 items-baseline bg-[var(--surface)] border border-[var(--border)] rounded-[10px] px-3.5 py-3 shadow-[var(--shadow)]"
+            className="flex gap-3 items-baseline bg-[var(--surface)] border border-[var(--border)] rounded-[10px] px-3.5 py-3"
           >
             <b className="font-mono text-[var(--accent)] text-[1.05rem] whitespace-nowrap">
               {port}
             </b>
-            <span className="text-[0.92rem] text-[var(--dim)] leading-snug">
-              {note}
+            <span className="text-[0.92rem] leading-snug">
+              <span className="block">{PLAIN_PORTS[port] ?? note}</span>
+              <span className="block text-[var(--dim)] mt-0.5">{note}</span>
             </span>
           </div>
         ))}
       </div>
       <LabBox
-        title="Practise by port — Hack The Box Starting Point"
-        body="Starting Point is this list turned into machines, one service at a time: **Meow** — Telnet (23) · **Fawn** — FTP (21) · **Dancing** — SMB (445) · **Redeemer** — Redis (6379) · **Explosion** — RDP (3389) · **Appointment** — web / SQL injection · **Sequel** — MySQL (3306) · **Archetype** — MSSQL (1433, xp_cmdshell). Clear Tier 0 and Tier 1 and these ports stop being a list and start being reflexes."
+        title="Practise — HTB Starting Point"
         links={[
           ["HTB Labs — Starting Point", "https://hackthebox.com/"],
           ["TryHackMe — networking rooms", "https://tryhackme.com/free-rooms"],
@@ -1527,14 +1531,12 @@ function PortsTab() {
 function ChecklistTab() {
   return (
     <section aria-label="Pre-flight Checklist">
-      <SectionHead
-        title="Pre-flight checklist"
-      />
+      <SectionHead title="Pre-flight Checklist" intro="Check these before any test. Permission and scope come first — no scope, no test." />
       <ul className="list-none m-0 mt-4 p-0 grid gap-2">
         {CHECKLIST.map((item) => (
           <li
             key={item}
-            className="flex gap-3 items-start bg-[var(--surface)] border border-[var(--border)] rounded-[10px] px-4 py-3 text-[0.95rem] leading-relaxed shadow-[var(--shadow)]"
+            className="flex gap-3 items-start bg-[var(--surface)] border border-[var(--border)] rounded-[10px] px-4 py-3 text-[0.95rem] leading-relaxed"
           >
             <span className="text-[var(--accent)] font-extrabold leading-relaxed">
               ✓
@@ -1546,8 +1548,7 @@ function ChecklistTab() {
         ))}
       </ul>
       <LabBox
-        title="Your standing lab"
-        body="Keep one local target ready so this checklist is a habit, not a theory: Juice Shop or DVWA in Docker on localhost for web work, and a VulnHub VM for full-machine work. If a technique hasn't worked there first, it doesn't go on a real target."
+        title="Local lab"
         links={[
           ["OWASP Juice Shop", "https://owasp.org/projects/juice-shop"],
           ["DVWA", "https://github.com/digininja/DVWA"],
@@ -1563,12 +1564,10 @@ function ChecklistTab() {
 function SourcesTab() {
   return (
     <section aria-label="Sources">
-      <SectionHead
-        title="Primary sources"
-      />
+      <SectionHead title="Sources" intro="Where this material comes from, and where to read the originals." />
       <div className="grid gap-3.5 mt-4 sm:grid-cols-2 lg:grid-cols-3">
         {SOURCES.map((s) => (
-          <div key={s.title} className="card card-hover">
+          <div key={s.title} className={cardCls}>
             <h3 className="font-bold mt-0 mb-1.5 leading-snug">{s.title}</h3>
             <p className="text-[var(--dim)] text-[0.93rem] leading-relaxed m-0">
               {s.body}
@@ -1586,13 +1585,6 @@ function SourcesTab() {
           </div>
         ))}
       </div>
-      <p className="text-[var(--dim)] text-[0.88rem] mt-5 pt-4 border-t border-[var(--border)] leading-relaxed">
-        About this library: vulnerability data follows the OWASP Top 10
-        (2021); methodology summaries follow OSSTMM 3 and PTES. Certificate Quiz questions and topic lists in this example cover
-        Courses 1–5. Always
-        confirm payloads and techniques against the primary sources above —
-        and only ever against systems you are authorised to test.
-      </p>
     </section>
   );
 }
@@ -1605,79 +1597,67 @@ export function App() {
   const [progress, setProgress] = useState<Progress>(() =>
     getProgress(todayK),
   );
-  const doneSet = useMemo(
-    () => new Set(progress.days.map((d) => d.date)),
-    [progress],
-  );
-  const streak = calcStreak(doneSet, new Date());
-  const earnedToday = doneSet.has(todayK);
 
   const goto = (next: TabId) => {
     setTab(next);
     window.scrollTo(0, 0);
   };
 
-  return (
-    <div className="max-w-[1120px] mx-auto px-3.5 sm:px-5 pb-16">
-      <header className="pt-5 pb-1">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <p className="m-0 font-mono text-[0.72rem] font-semibold tracking-[0.18em] uppercase text-[var(--accent)]">
-              Pen-Study · Web app
-            </p>
-            <h1 className="text-[clamp(1.7rem,5vw,2.4rem)] font-extrabold leading-tight m-0 mt-1">
-              Penetration Testing Study Platform
-            </h1>
-            <p className="text-[var(--dim)] text-[0.95rem] m-0 mt-1 max-w-[68ch]">
-              Library, labs, OWASP Top 10 and a certificate quiz — with an
-              earned streak. Runs entirely in your browser; nothing is sent
-              anywhere.
-            </p>
-          </div>
-          <div
-            className="flex items-center gap-2.5 bg-[var(--surface)] border border-[var(--border)] rounded-full px-4 py-2 shadow-[var(--shadow)]"
-            aria-label="Streak summary"
-          >
-            <span className="text-[1.35rem] leading-none" aria-hidden="true">
-              🔥
-            </span>
-            <span className="font-extrabold text-[1.05rem] leading-none">
-              {streak.streak}
-            </span>
-            <span className="text-[var(--dim)] text-[0.85rem]">
-              day streak{earnedToday ? " · earned today ✓" : ""}
-            </span>
-          </div>
-        </div>
-      </header>
+  const groups: { label: string; ids: TabId[] }[] = [
+    { label: "Learn", ids: ["today", "library", "cert-quiz"] },
+    { label: "Practise", ids: ["labs", "methodology", "owasp"] },
+    { label: "Reference", ids: ["commands", "ports", "checklist", "sources"] },
+  ];
 
+  return (
+    <div className="lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start max-w-[1280px] mx-auto">
       <nav
         aria-label="Sections"
-        className="sticky top-0 z-10 bg-[var(--bg)] py-2.5 -mx-1 px-1"
+        className="lg:sticky lg:top-0 lg:h-screen bg-[var(--nav-bg)] text-white px-3.5 sm:px-5 lg:px-4 py-3 lg:py-6"
       >
+        <p className="font-extrabold leading-tight m-0 text-[1.02rem]">
+          Penetration Testing
+          <span className="block text-[#2dffc4] text-[0.82rem] font-bold">
+            Study Platform
+          </span>
+        </p>
         <div
-          className="flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:thin]"
+          className="flex lg:flex-col gap-1.5 mt-3 overflow-x-auto lg:overflow-visible pb-1 lg:pb-0 [-webkit-overflow-scrolling:touch]"
           role="tablist"
           aria-label="Choose a section"
         >
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              role="tab"
-              aria-selected={tab === t.id}
-              onClick={() => goto(t.id)}
-              className={`whitespace-nowrap px-3.5 py-2 rounded-full border font-bold text-[0.88rem] cursor-pointer min-h-9 shrink-0 ${
-                tab === t.id
-                  ? "bg-[var(--accent)] text-[var(--accent-ink)] border-[var(--accent)]"
-                  : "bg-[var(--surface)] text-[var(--text)] border-[var(--border)]"
-              }`}
-            >
-              {t.label}
-            </button>
+          {groups.map((g) => (
+            <div key={g.label} className="contents lg:block lg:mb-4">
+              <p className="hidden lg:block font-mono text-[0.68rem] font-semibold tracking-widest uppercase text-[#8b91ad] m-0 mb-1.5 px-3">
+                {g.label}
+              </p>
+              <div className="contents lg:flex lg:flex-col lg:gap-1">
+                {g.ids.map((id) => {
+                  const t = TABS.find((x) => x.id === id);
+                  if (!t) return null;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={tab === t.id}
+                      onClick={() => goto(t.id)}
+                      className={`whitespace-nowrap text-left px-3.5 py-2 rounded-full lg:rounded-xl font-bold text-[0.88rem] cursor-pointer min-h-10 shrink-0 border ${
+                        tab === t.id
+                          ? "bg-[var(--nav-active)] text-[#2dffc4] border-[#2dffc4] shadow-[0_0_14px_rgba(45,255,196,0.35)]"
+                          : "bg-transparent text-[var(--nav-text)] border-white/15 lg:border-transparent"
+                      }`}
+                    >
+                      {t.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           ))}
         </div>
       </nav>
+      <main className="min-w-0 px-3.5 sm:px-6 pb-16 pt-2 lg:pt-4">
 
       {tab === "today" ? (
         <TodayTab
@@ -1725,6 +1705,7 @@ export function App() {
           </button>
         </p>
       </footer>
+      </main>
     </div>
   );
 }
