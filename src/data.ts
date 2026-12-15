@@ -8,6 +8,11 @@ export interface Entry {
   body: string;
   cmd?: string;
   meta?: string;
+  /* Labelled links out to the original source. When present, the card
+     shows these instead of the "Practise in a lab" links — used by the
+     AI Security entries, which point at references and courses rather
+     than lab platforms. */
+  links?: LabLink[];
 }
 
 export type LabLink = [string, string];
@@ -21,7 +26,6 @@ export interface QuizQuestion {
 }
 
 export interface QuizRound {
-  intro: string;
   questions: QuizQuestion[];
 }
 
@@ -74,6 +78,12 @@ export const ENTRIES: Entry[] = [
   {cat:"linux", tag:"Linux", title:"LinPEAS", body:"Automated Linux privilege-escalation enumeration: configs, cron, sudo, capabilities, credentials in files. Read its output critically — it is a checklist, not an answer.", meta:"github.com/peass-ng/PEASS-ng"},
   {cat:"linux", tag:"Linux", title:"Debian package basics", body:"Kali is Debian underneath: dpkg to inspect packages, apt to manage them, systemctl for services, journalctl for logs.", cmd:"dpkg -l | grep nmap; systemctl status ssh"},
   {cat:"linux", tag:"Linux", title:"Serve files to a target", body:"A quick HTTP server in your working directory — the standard way to pull LinPEAS or a shell onto a lab box.", cmd:"python3 -m http.server 8000"},
+  {cat:"ai", tag:"AI Security", title:"OWASP Top 10 for LLM Applications 2025", body:"OWASP's ranked list of the ten critical risks in LLM applications: prompt injection, sensitive information disclosure, supply chain, data and model poisoning, improper output handling, excessive agency, system prompt leakage, vector and embedding weaknesses, misinformation, and unbounded consumption. The reference for naming and rating what you find in an LLM app.", meta:"OWASP GenAI Security Project · Free reference", links:[["OWASP Top 10 for LLM Applications 2025","https://genai.owasp.org/llm-top-10/"]]},
+  {cat:"ai", tag:"AI Security", title:"Microsoft Learn — AI security fundamentals", body:"Free beginner learning path (3 modules, about 2 hours) on how AI security differs from traditional security: AI-specific attacks such as prompt injection and jailbreaking, the controls that apply to AI systems, and security testing for AI.", meta:"Microsoft Learn · Free · Beginner", links:[["AI security fundamentals — Microsoft Learn","https://learn.microsoft.com/en-us/training/paths/ai-security-fundamentals"]]},
+  {cat:"ai", tag:"AI Security", title:"Microsoft Learn — Implement security for AI", body:"Free intermediate learning path that follows the fundamentals: implementing layered controls for AI workloads — discovering AI data risks, securing agent identities, runtime protection and guardrails — across Microsoft's security platform.", meta:"Microsoft Learn · Free · Intermediate", links:[["Implement security for AI — Microsoft Learn","https://learn.microsoft.com/en-us/training/paths/implement-ai-security"]]},
+  {cat:"ai", tag:"AI Security", title:"Google Cloud — Introduction to Security in the World of AI", body:"Beginner Coursera course (about 2 hours) on the threats AI introduces and how to organise a defence against them, built around Google's Secure AI Framework (SAIF) for an AI security strategy.", meta:"Coursera · Google Cloud · Beginner · Google SAIF · Paid, financial aid available", links:[["Introduction to Security in the World of AI — Coursera","https://www.coursera.org/learn/introduction-to-security-in-the-world-of-ai"]]},
+  {cat:"ai", tag:"AI Security", title:"PortSwigger — Web LLM attacks", body:"Free hands-on labs attacking LLM-powered web apps: prompt injection, leaking training data and system prompts, and abusing LLM integrations and APIs, theory first in the usual Academy style. The practical pair to the OWASP LLM Top 10 above.", meta:"PortSwigger Web Security Academy · Free labs · Apprentice–Expert", links:[["Web LLM attacks labs — PortSwigger","https://portswigger.net/web-security/llm-attacks"]]},
+  {cat:"ai", tag:"AI Security", title:"AI in penetration testing", body:"Using AI as an assistant across an engagement: speeding up recon and OSINT, helping prioritise scan results and suggest exploitation paths, and drafting report findings — with the tester verifying everything, since AI output can be wrong or invented. Scope and authorisation rules apply exactly as without it.", meta:"Paid option: Generative AI for Penetration Testing: Red Team (Coursera / LearnQuest) · Beginner · ~4 hours", links:[["Generative AI for Penetration Testing: Red Team — Coursera (paid)","https://www.coursera.org/learn/generative-ai-for-penetration-testing-red-team"]]},
   {cat:"quiz", tag:"Certificate Quiz", title:"Course 1 — Foundations of Cybersecurity", body:"CIA triad, separation of duties, non-repudiation, least privilege, defense in depth, compliance (PCI DSS, HIPAA, GDPR, SOX, ISO/IEC 27001), NIST RMF and hybrid cryptography. Q1 of every daily quiz round.", meta:"Google Cybersecurity Certificate · Course 1 of 8"},
   {cat:"quiz", tag:"Certificate Quiz", title:"Course 2 — Play It Safe: Manage Security Risks", body:"Assets, threats and vulnerabilities; ALE / ARO / EF, RPO and RTO; risk treatment; control types; NIST CSF (Identify, Protect, Detect, Respond, Recover); SIEM tuning and SOAR. Q2 of every daily quiz round.", meta:"Google Cybersecurity Certificate · Course 2 of 8"},
   {cat:"quiz", tag:"Certificate Quiz", title:"Course 3 — Connect and Protect: Networks", body:"Ports and protocols (SSH 22, DNS 53, HTTPS 443, RDP 3389 and more), Layer 2 attacks, ARP, stateful firewalls, forward proxies, DMZ and PAT. Q3 of every daily quiz round.", meta:"Google Cybersecurity Certificate · Course 3 of 8"},
@@ -208,7 +218,6 @@ export const CMD_LABS: [RegExp, LabLink[]][] = [
 
 export const QUIZ_ROUNDS: Record<string, QuizRound> = {
   v23: {
-    intro: "Quiz v23 — an example round. One question per course, in order.",
     questions: [
       {course:"Course 1 — Compliance", q:"A healthcare software vendor is preparing to launch a cloud-based patient portal across the US and Europe and verifies that administrative, technical, and physical safeguards are mapped to statutory requirements and audit trails. Which domain encompasses aligning operations with external legal/regulatory standards?", options:["Compliance","Risk acceptance","Incident response","Cryptography"], correct:0, explain:"Compliance is the practice of adhering to internal standards and external laws, regulations, and frameworks (such as HIPAA and GDPR) to avoid legal penalties and protect data."},
       {course:"Course 2 — Security Controls", q:"During a security audit of a financial enterprise's payment processing infrastructure, which implementation represents an administrative control?", options:["Enforcing mandatory employee background checks and annual phishing awareness training","Installing a stateful firewall at the network perimeter","Enforcing full-disk encryption on all workstations","Installing biometric locks on the server room door"], correct:0, explain:"Administrative (managerial) controls consist of policies, procedures, training, and personnel screening, whereas firewalls/encryption are technical controls and locks/guards are physical controls."},
@@ -218,7 +227,6 @@ export const QUIZ_ROUNDS: Record<string, QuizRound> = {
     ]
   },
   practice24: {
-    intro: "Practice Round 24 — a new round in the same format. Q1 and Q3 revisit two commonly confused topics: Availability under DoS/DDoS, and SSH 22 vs RDP 3389.",
     questions: [
       {course:"Course 1 — CIA Triad", q:"A DDoS flood overwhelms a retailer's website on its busiest trading day. No customer data is read or altered, but legitimate customers cannot reach the site for six hours. Which leg of the CIA triad is primarily impacted?", options:["Availability","Confidentiality","Integrity","Non-repudiation"], correct:0, explain:"Availability means authorised users can access systems and data when needed. A DoS/DDoS that takes a service offline hits Availability — Confidentiality is about preventing unauthorised disclosure, which did not happen here."},
       {course:"Course 2 — Quantitative Risk", q:"An asset is valued at $100,000 with an exposure factor of 30%, and the threat is expected once per year (ARO = 1.0). Using SLE = AV × EF and ALE = SLE × ARO, what is the Annualised Loss Expectancy?", options:["$30,000","$100,000","$3,000","$130,000"], correct:0, explain:"SLE = AV × EF = $100,000 × 0.30 = $30,000. ALE = SLE × ARO = $30,000 × 1.0 = $30,000 per year — the figure used to judge whether a control costing less than that is worth buying."},
@@ -228,7 +236,6 @@ export const QUIZ_ROUNDS: Record<string, QuizRound> = {
     ]
   },
   practice25: {
-    intro: "Practice Round 25 — a new round in the same format, one question per course, in order. It covers separation of duties, recovery objectives, network segmentation with a DMZ, Linux file permissions and IDOR.",
     questions: [
       {course:"Course 1 — Separation of Duties", q:"In a small finance team, one clerk can both create a new supplier in the payment system and approve a payment to that same supplier, with no second person involved. Which security principle is being violated?", options:["Separation of duties","Principle of least privilege","Defense in depth","Non-repudiation"], correct:0, explain:"Separation of duties splits a sensitive task between two or more people so no single person can complete — and conceal — it alone. Creating a supplier and approving payment to that supplier are the two halves of a classic fraud, so they must sit with different people. Least privilege is about having only the access a job needs; defense in depth is layering controls; non-repudiation is about proving who did an action."},
       {course:"Course 2 — Recovery Objectives", q:"A business backs up its database every 4 hours. After an outage it must have its systems running again within 8 hours. Which value is the Recovery Point Objective (RPO)?", options:["4 hours — the maximum data-loss window set by how often backups run","8 hours — the maximum time allowed to restore service","Once per year — how often the outage is expected","The cost of the outage per hour"], correct:0, explain:"RPO is about data loss measured in time: with backups every 4 hours, the worst case loses the last 4 hours of data, so RPO is 4 hours. The 8-hour figure is the Recovery Time Objective (RTO) — how long restoration may take. Mixing RPO and RTO up swaps a data-loss limit for a downtime limit."},
@@ -238,7 +245,6 @@ export const QUIZ_ROUNDS: Record<string, QuizRound> = {
     ]
   },
   practice26: {
-    intro: "Practice Round 26 — a new round in the same format, one question per course, in order. It covers defense in depth, the NIST CSF Detect function, ARP spoofing, SQL JOINs and CSRF.",
     questions: [
       {course:"Course 1 — Defense in Depth", q:"An organisation does not rely on a single control: staff use multi-factor authentication, endpoints run protective software, the network is segmented, and systems are patched on a schedule — so if one layer fails, others still stand in the way. Which principle does this describe?", options:["Defense in depth","Separation of duties","Non-repudiation","Risk acceptance"], correct:0, explain:"Defense in depth layers multiple independent controls so no single failure exposes the asset — authentication, endpoint protection, segmentation and patching each cover gaps in the others. Separation of duties splits a task between people, non-repudiation proves who performed an action, and risk acceptance is a decision to live with a risk, not a layering strategy."},
       {course:"Course 2 — NIST CSF", q:"A security team runs continuous monitoring in its SIEM, tuning alerts so unusual activity is identified promptly while an incident is still developing. Which NIST Cybersecurity Framework function does this work belong to?", options:["Detect","Protect","Respond","Recover"], correct:0, explain:"Detect covers the activities that identify a cybersecurity event as it happens — continuous monitoring, detection processes and alert analysis. Protect is the safeguards put in place beforehand, Respond is the action taken once an event is confirmed, and Recover restores services afterwards."},
@@ -248,7 +254,6 @@ export const QUIZ_ROUNDS: Record<string, QuizRound> = {
     ]
   },
   practice27: {
-    intro: "Practice Round 27 — a new round in the same format, one question per course, in order. It covers hybrid encryption, SOAR, stateful firewalls, Linux log searching with pipes, and credential stuffing.",
     questions: [
       {course:"Course 1 — Cryptography", q:"A secure web session uses asymmetric encryption at the start to safely exchange a one-time session key, then switches to symmetric encryption with that key for the bulk of the data. What is this combined approach called?", options:["Hybrid encryption","Hashing","Tokenisation","Steganography"], correct:0, explain:"Hybrid encryption combines both families for their strengths: asymmetric encryption solves the key-exchange problem (no shared secret needs to travel first), and fast symmetric encryption then carries the bulk data. Hashing is a one-way fingerprint, tokenisation swaps sensitive values for stand-ins, and steganography hides data inside other data."},
       {course:"Course 2 — SIEM & SOAR", q:"When a high-severity SIEM alert fires, a platform automatically isolates the affected host, blocks the source IP at the firewall and opens an incident ticket, following a predefined playbook without an analyst clicking through each step. Which technology is doing the automatic orchestration?", options:["SOAR — Security Orchestration, Automation and Response","A stateful firewall","Data loss prevention (DLP)","A forward proxy"], correct:0, explain:"SOAR connects the separate tools and automates the response steps in a playbook — isolate, block, ticket — so the analyst supervises rather than repeats manual steps. The SIEM detected and raised the alert; SOAR is the part that acts across tools automatically."},
@@ -313,19 +318,19 @@ export const ROTA: [string, string, number][] = [
 ];
 
 export const LIGHT_TASKS: StudyTask[] = [
-  {t:"10-minute touch — Practice Round 24", b:"Five scenario questions, one per course, in the Certificate Quiz tab. Round 24 leads with two commonly confused topics: Availability under DoS/DDoS, and SSH 22 vs RDP 3389.", tab:"cert-quiz", label:"Open the Certificate Quiz"},
-  {t:"10-minute touch — Quiz v23 re-run", b:"Re-run Quiz v23 in the Certificate Quiz tab — compliance, administrative controls, DNS, cut, Pass-the-Hash.", tab:"cert-quiz", label:"Open the Certificate Quiz"},
-  {t:"10-minute touch — ports drill", b:"Run the Ports tab from memory: for each port, say the service and the first check out loud — 22 SSH, 3389 RDP, 445 SMB, 6379 Redis — then open the tab and catch what you missed.", tab:"ports", label:"Open the Ports tab"},
-  {t:"10-minute touch — key-topic drill", b:"Two facts, said out loud until they're automatic: a flood that takes a service offline hits Availability, not Confidentiality — and SSH is TCP 22, RDP is TCP 3389. Then one Bandit level if you have five more minutes.", tab:"labs", label:"Open the Labs tab"},
-  {t:"10-minute touch — one Bandit level", b:"One OverTheWire Bandit level over SSH: ls, grep, find, cut under light pressure. Ten minutes, one level, done — that's the touch.", tab:"labs", label:"Open the Labs tab"}
+  {t:"10-minute touch — Practice Round 24", b:"CIA triad, risk maths, ports, SQL, XSS.", tab:"cert-quiz", label:"Certificate Quiz"},
+  {t:"10-minute touch — Quiz v23 re-run", b:"Compliance, controls, DNS, cut, Pass-the-Hash.", tab:"cert-quiz", label:"Certificate Quiz"},
+  {t:"10-minute touch — ports drill", b:"Say each service and first check from memory, then check the tab.", tab:"ports", label:"Ports"},
+  {t:"10-minute touch — HTTP status codes", b:"200, 301, 403, 404, 500 — say each meaning, then check the Library.", tab:"library", label:"Library"},
+  {t:"10-minute touch — one Bandit level", b:"One Bandit level over SSH.", tab:"labs", label:"Labs"}
 ];
 
 export const DEEP_TASKS: StudyTask[] = [
-  {t:"Deep session — Course 5", b:"Work through Course 5, Assets, Threats, and Vulnerabilities. One module properly — notes open, quiz tab beside it — then finish with Practice Round 24.", tab:"cert-quiz", label:"Open the Certificate Quiz"},
-  {t:"Deep session — PortSwigger lab set", b:"One full PortSwigger Academy lab set at Apprentice level (SQL injection is a good start), Burp running, notes on what each payload did. This is the OWASP tab made physical.", tab:"labs", label:"Open the Labs tab"},
-  {t:"Deep session — Bandit run", b:"A proper OverTheWire Bandit run: as many of the 34 levels as flow takes you, writing down each new command. It's the Command Shelf and Course 4 in one sitting.", tab:"labs", label:"Open the Labs tab"},
-  {t:"Deep session — HTB Starting Point machine", b:"One Hack The Box Starting Point machine end to end — enumerate, exploit, write it up in your notes like a mini report. Tier 0 first: Meow, Fawn, Dancing, Redeemer.", tab:"labs", label:"Open the Labs tab"},
-  {t:"Deep session — quiz marathon", b:"Both quiz rounds back to back in the Certificate Quiz tab (v23, then Practice Round 24), then re-read the explanations for anything missed.", tab:"cert-quiz", label:"Open the Certificate Quiz"}
+  {t:"Deep session — Course 5 restart", b:"One Course 5 module, then Practice Round 24.", tab:"cert-quiz", label:"Certificate Quiz"},
+  {t:"Deep session — PortSwigger lab set", b:"One Apprentice lab set (e.g. SQL injection), Burp running.", tab:"labs", label:"Labs"},
+  {t:"Deep session — Bandit run", b:"Bandit levels; note each new command.", tab:"labs", label:"Labs"},
+  {t:"Deep session — HTB Starting Point machine", b:"One machine end to end. Tier 0: Meow, Fawn, Dancing, Redeemer.", tab:"labs", label:"Labs"},
+  {t:"Deep session — quiz marathon", b:"v23, then Practice Round 24.", tab:"cert-quiz", label:"Certificate Quiz"}
 ];
 
 
@@ -374,7 +379,6 @@ export function shiftFor(key: string): Shift {
 export interface TaskInfo {
   kind: string;
   task: StudyTask;
-  when: string;
 }
 
 export function taskFor(key: string, shift: Shift): TaskInfo {
@@ -385,20 +389,17 @@ export function taskFor(key: string, shift: Shift): TaskInfo {
     return {
       kind: "Deep session · off day",
       task: DEEP_TASKS[doy % DEEP_TASKS.length] as StudyTask,
-      when: "Example: nudge in the morning · check-in in the evening if it's not done",
     };
   }
   if (shift === "N") {
     return {
       kind: "Light touch · night shift",
       task: LIGHT_TASKS[doy % LIGHT_TASKS.length] as StudyTask,
-      when: "Example: nudge in the afternoon · last check-in before the shift starts — a night day ends when your shift starts",
     };
   }
   return {
     kind: "Light touch · day shift",
     task: LIGHT_TASKS[doy % LIGHT_TASKS.length] as StudyTask,
-    when: "Example: nudge after your shift · check-in in the evening if it's not done",
   };
 }
 
@@ -420,7 +421,7 @@ const EARN_CHECKS_BY_PATTERN: [RegExp, EarnCheck][] = [
     /ports drill/i,
     {
       id: "ports",
-      q: "After the drill, prove it: which pairing is correct?",
+      q: "Which pairing is correct?",
       options: [
         "SSH 22 · RDP 3389 · SMB 445 · Redis 6379",
         "SSH 3389 · RDP 22 · SMB 6379 · Redis 445",
@@ -432,20 +433,25 @@ const EARN_CHECKS_BY_PATTERN: [RegExp, EarnCheck][] = [
     },
   ],
   [
-    /key-topic drill/i,
+    /HTTP status codes/i,
     {
-      id: "availability",
-      q: "Prove it stuck: a DDoS flood takes a shop offline for six hours. No data is read or changed. What is hit?",
-      options: ["Availability", "Confidentiality", "Integrity", "Non-repudiation"],
+      id: "http",
+      q: "A page exists, but the server refuses to show it to your account. Which status code is that?",
+      options: [
+        "403 Forbidden",
+        "404 Not Found",
+        "301 Moved Permanently",
+        "500 Internal Server Error",
+      ],
       explain:
-        "Availability — the service is unreachable. Nothing was disclosed (Confidentiality) or altered (Integrity).",
+        "403 means the server understood the request but refuses to authorise it. 404 is not found, 301 is a permanent redirect, and 500 is a server error.",
     },
   ],
   [
     /one Bandit level/i,
     {
       id: "bandit",
-      q: "After your Bandit level, prove it: which command shows usernames and login shells (fields 1 and 7) from /etc/passwd?",
+      q: "Which command shows usernames and login shells (fields 1 and 7) from /etc/passwd?",
       options: [
         "cut -d ':' -f 1,7 /etc/passwd",
         "grep -f 1,7 /etc/passwd",
@@ -460,7 +466,7 @@ const EARN_CHECKS_BY_PATTERN: [RegExp, EarnCheck][] = [
     /Bandit run/i,
     {
       id: "banditrun",
-      q: "After your Bandit run, prove it: which command lists SUID binaries — a first Linux privilege-escalation check?",
+      q: "Which command lists SUID binaries — a first Linux privilege-escalation check?",
       options: [
         "find / -perm -4000 -type f 2>/dev/null",
         "ls -la /usr/bin",
@@ -475,7 +481,7 @@ const EARN_CHECKS_BY_PATTERN: [RegExp, EarnCheck][] = [
     /PortSwigger lab set/i,
     {
       id: "portswigger",
-      q: "After your PortSwigger set, prove it: in a login form, what does the SQLi payload ' OR '1'='1 typically do?",
+      q: "In a login form, what does the SQLi payload ' OR '1'='1 typically do?",
       options: [
         "Makes the WHERE clause always true, bypassing the password check",
         "Encrypts the password field",
@@ -490,7 +496,7 @@ const EARN_CHECKS_BY_PATTERN: [RegExp, EarnCheck][] = [
     /HTB Starting Point/i,
     {
       id: "htb",
-      q: "After your machine, prove it: HTB's Starting Point machine Redeemer targets which service?",
+      q: "HTB's Starting Point machine Redeemer targets which service?",
       options: [
         "Redis on 6379, often unauthenticated",
         "RDP on 3389",

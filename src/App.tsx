@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   COMMANDS,
   ENTRIES,
@@ -17,7 +17,8 @@ import {
   type LabLink,
 } from "./data";
 import {
-  CHECKLIST,
+  AI_LABS,
+CHECKLIST,
   COURSE_CARDS,
   COURSE_LAB_CARDS,
   LAB_PLATFORMS,
@@ -31,9 +32,13 @@ import {
 import { dailyRoundFor } from "./daily-bank";
 import {
   answerEarnCheck,
+  clearInProgress,
   clearProgress,
   completeQuizRound,
   getProgress,
+  loadInProgress,
+  saveInProgress,
+  type InProgressRound,
   type Progress,
 } from "./store";
 
@@ -170,18 +175,11 @@ function CmdBlock({ cmd }: { cmd: string }) {
   );
 }
 
-function SectionHead({ title, sub }: { title: string; sub?: string }) {
+function SectionHead({ title }: { title: string }) {
   return (
-    <>
-      <h2 className="text-[1.5rem] font-extrabold leading-tight mt-7 mb-1.5">
-        {title}
-      </h2>
-      {sub ? (
-        <p className="text-[var(--dim)] text-[0.95rem] leading-relaxed m-0 max-w-[68ch]">
-          <Rich text={sub} />
-        </p>
-      ) : null}
-    </>
+    <h2 className="text-[1.5rem] font-extrabold leading-tight mt-7 mb-1.5">
+      {title}
+    </h2>
   );
 }
 
@@ -361,10 +359,10 @@ function TodayTab({
           </h1>
           <p className="m-0 mt-1 text-[0.95rem] opacity-90">
             {shift === "D"
-              ? "Day shift · 10-min touch tonight."
+              ? "Day shift"
               : shift === "N"
-                ? "Night shift · study this afternoon — your day ends when the shift starts."
-                : "Off day · a proper deep session, 1.5–2 hours."}
+                ? "Night shift"
+                : "Off day"}
           </p>
         </div>
         </div>
@@ -388,7 +386,6 @@ function TodayTab({
         <p className="text-[var(--dim)] text-[0.93rem] leading-relaxed m-0 mb-1.5">
           {info.task.b}
         </p>
-        <p className="text-[0.85rem] m-0">{info.when}</p>
         <div className="flex flex-wrap gap-2 mt-3">
           <button
             type="button"
@@ -407,23 +404,16 @@ function TodayTab({
             {earnedToday
               ? "Today earned ✓"
               : check
-                ? "To earn today — do the task, then pass this check"
-                : "To earn today — finish the quiz"}
+                ? "To earn today — pass this check"
+                : "To earn today — finish a quiz round"}
           </span>
           {earnedToday ? (
             <div className="bg-[var(--surface2)] border border-[var(--accent)] rounded-[10px] px-3.5 py-2.5 text-[0.92rem]">
               <strong className="text-[var(--accent)]">Earned:</strong>{" "}
-              {todaySource ?? "Activity completed"}. Streak updated — and saved
-              in this browser, so it's still here tomorrow.
+              {todaySource ?? "Done"}.
             </div>
           ) : !check ? (
-            <p className="text-[0.9rem] m-0">
-              This task is earned in the Certificate Quiz tab:{" "}
-              <strong>answer all 5 questions in any round</strong> (the Daily
-              round, v23 or any Practice Round) and today fills in
-              automatically. There is no
-              mark-done button — finishing the round is the proof.
-            </p>
+            <p className="text-[0.9rem] m-0">Finish any round — Daily, v23 or Practice 24–27 (5 questions).</p>
           ) : (
             <>
               <p className="font-bold text-[0.95rem] m-0">{check.q}</p>
@@ -461,35 +451,19 @@ function TodayTab({
                 <p className="text-[0.88rem] mt-2 mb-0" aria-live="polite">
                   {attempt.passed
                     ? `Correct. ${check.explain}`
-                    : `Not quite — the correct answer is highlighted. ${check.explain} This check is now locked: earn today instead by finishing a full quiz round in the Certificate Quiz tab.`}
+                    : `Not quite. ${check.explain} Locked — finish a quiz round to earn today.`}
                 </p>
               ) : (
-                <p className="text-[0.85rem] text-[var(--dim)] mt-2 mb-0">
-                  One attempt — guess wrong and this check locks. You can still
-                  earn today the other way: finish any full quiz round. An
-                  external lab on its own does not earn it; this check is the
-                  proof the lab taught you something.
-                </p>
+                <p className="text-[0.85rem] text-[var(--dim)] mt-2 mb-0">One attempt.</p>
               )}
             </>
           )}
         </div>
-        {earnedToday ? (
-          <p className="text-[0.82rem] text-[var(--dim)] mt-2 mb-0" aria-live="polite">
-            {streak.streak > 1
-              ? `${streak.streak} days in a row — all earned. Same again tomorrow.`
-              : "Earned, not tapped. Come back tomorrow to build the streak."}
-          </p>
-        ) : null}
       </div>
 
       <details className={foldCls}>
         <summary className={foldSummaryCls}>Last 14 days &amp; next up</summary>
         <h3 className="text-[0.95rem] font-bold mt-2 mb-0.5">Last 14 days</h3>
-        <p className="text-[0.82rem] text-[var(--dim)] mt-0 mb-2">
-          Earned days only — a day fills when its activity is finished. D = day
-          · N = night · · = off.
-        </p>
         <div
           className="grid grid-cols-7 gap-1 sm:gap-1.5"
           role="group"
@@ -556,17 +530,6 @@ function TodayTab({
           ))}
         </div>
       </details>
-
-      <p className="text-[0.82rem] text-[var(--dim)] mt-3.5 pt-2.5 border-t border-[var(--border)]">
-        <strong className="text-[var(--text)]">Off:</strong> deep session in
-        the morning &nbsp;·&nbsp;{" "}
-        <strong className="text-[var(--text)]">Day:</strong> 10 min after your
-        shift &nbsp;·&nbsp;{" "}
-        <strong className="text-[var(--text)]">Night:</strong> 10 min in the
-        afternoon, done before your shift starts. No tap-to-done — only
-        finished work keeps the streak alive, and every earned day is saved
-        in this browser.
-      </p>
     </section>
   );
 }
@@ -584,11 +547,31 @@ function QuizTab({
   todayKey: string;
   onProgress: (p: Progress) => void;
 }) {
-  const [roundId, setRoundId] = useState<string>("daily");
-  const [answers, setAnswers] = useState<Record<number, AnswerState>>({});
-  const [chosen, setChosen] = useState<Record<number, number>>({});
-  const [currentQ, setCurrentQ] = useState(0);
-  const [hintShown, setHintShown] = useState(false);
+  /* In-progress saving (localStorage, this browser only): an unfinished
+     round is saved as you go and picked up on reopen — the static
+     equivalent of the live platform's server-side save. Yesterday's
+     saved state is dropped, never resumed. */
+  const [saved] = useState<InProgressRound | null>(() =>
+    loadInProgress(todayKey),
+  );
+  const [roundId, setRoundId] = useState<string>(() =>
+    saved
+      ? saved.round_id.startsWith("daily-")
+        ? "daily"
+        : saved.round_id
+      : "daily",
+  );
+  const [answers, setAnswers] = useState<Record<number, AnswerState>>(
+    () => saved?.answers ?? {},
+  );
+  const [chosen, setChosen] = useState<Record<number, number>>(
+    () => saved?.chosen ?? {},
+  );
+  const [currentQ, setCurrentQ] = useState(() => saved?.current_q ?? 0);
+  const [hintShown, setHintShown] = useState(
+    () => saved?.hint_shown ?? false,
+  );
+  const [resumed, setResumed] = useState(() => saved !== null);
   const [doneMsg, setDoneMsg] = useState("");
   const [submitError, setSubmitError] = useState("");
   const submittedSig = useRef("");
@@ -609,7 +592,35 @@ function QuizTab({
   const finished = answeredCount === total;
   const summary = currentQ >= total;
 
+  /* Save the unfinished round as you go; finishing clears the saved
+     state (and reset, below, clears it on restart / round switch). */
+  useEffect(() => {
+    if (finished) {
+      clearInProgress();
+      return;
+    }
+    if (answeredCount === 0) return;
+    saveInProgress({
+      round_id: submitRoundId,
+      date: todayKey,
+      answers,
+      chosen,
+      current_q: currentQ,
+      hint_shown: hintShown,
+    });
+  }, [
+    answers,
+    chosen,
+    currentQ,
+    hintShown,
+    finished,
+    submitRoundId,
+    todayKey,
+  ]);
+
   const reset = (nextRound?: string) => {
+    // Restarting or switching rounds drops the saved in-progress state.
+    clearInProgress();
     if (nextRound) setRoundId(nextRound);
     setAnswers({});
     setChosen({});
@@ -617,6 +628,7 @@ function QuizTab({
     setHintShown(false);
     setDoneMsg("");
     setSubmitError("");
+    setResumed(false);
     submittedSig.current = "";
   };
 
@@ -649,7 +661,7 @@ function QuizTab({
           onProgress(res.progress);
           setDoneMsg(
             res.earned_now
-              ? "Today earned ✓ — see the Today tab."
+              ? "Today earned ✓."
               : "Today already earned ✓.",
           );
         } catch (e) {
@@ -657,7 +669,7 @@ function QuizTab({
           setSubmitError(
             e instanceof Error
               ? e.message
-              : "Your round finished but couldn't be saved — restart the round to try again.",
+              : "Couldn't save — restart the round.",
           );
         }
       }
@@ -672,19 +684,6 @@ function QuizTab({
   return (
     <section aria-label="Certificate Quiz">
       <SectionHead title="Google Cybersecurity Certificate — Daily Quiz" />
-      <p className="text-[var(--dim)] text-[0.95rem] leading-relaxed m-0">
-        Five scenario questions, one per course — shown{" "}
-        <strong className="text-[var(--text)]">one at a time</strong>. The{" "}
-        <strong className="text-[var(--text)]">Daily round</strong> is fresh
-        every day: five new questions drawn from the question bank for
-        today's date, the same all day, different tomorrow. The fixed rounds
-        (v23 and Practice Rounds 24–27) stay below for replay. Stuck on one?
-        Tap <strong className="text-[var(--text)]">Hint</strong> for a clue,
-        or <strong className="text-[var(--text)]">I don't know</strong>{" "}
-        to be shown the answer and learn it — no blind guessing, and you can
-        always move on. Your scores, the course notes and the full topic list
-        are folded away underneath the quiz.
-      </p>
       <div className="card mt-3 !p-4 sm:!p-6">
         <div className="flex flex-wrap gap-2.5 items-center justify-between mb-1.5">
           <div
@@ -694,8 +693,8 @@ function QuizTab({
           >
             {(
               [
-                ["daily", "Daily round — today's new questions"],
-                ["v23", "Quiz v23 — Latest session"],
+                ["daily", "Daily round"],
+                ["v23", "Quiz v23"],
                 ["practice24", "Practice Round 24"],
                 ["practice25", "Practice Round 25"],
                 ["practice26", "Practice Round 26"],
@@ -725,7 +724,11 @@ function QuizTab({
             {answeredCount ? ` · ${answeredCount} answered` : ""}
           </span>
         </div>
-        <p className="text-[var(--dim)] text-[0.9rem] mt-1 mb-0">{round.intro}</p>
+        {resumed && !finished ? (
+          <p className="text-[0.9rem] mt-2.5 mb-0 bg-[var(--surface2)] border border-[var(--accent)] rounded-[10px] px-3.5 py-2.5">
+            Picked up where you left off.
+          </p>
+        ) : null}
         <div className="flex gap-1.5 mt-3" aria-hidden="true">
           {round.questions.map((_, i) => (
             <span
@@ -748,9 +751,7 @@ function QuizTab({
             </div>
             <p className="text-[1rem] font-semibold mt-1.5 mb-3 leading-relaxed">
               You scored {score} of {total}
-              {learned
-                ? ` — and learned ${learned} along the way instead of guessing.`
-                : "."}
+              {learned ? ` · ${learned} learned.` : "."}
             </p>
             <div>
               {round.questions.map((q, qi) => {
@@ -879,7 +880,9 @@ function QuizTab({
             {submitError
               ? submitError
               : finished
-                ? `Round complete — ${score} of ${total}. Restart to retry, and use the hints freely.${doneMsg ? ` ${doneMsg}` : ""}`
+                ? score === total
+                  ? `Perfect score.${doneMsg ? ` ${doneMsg}` : ""}`
+                  : `${score} of ${total}.${doneMsg ? ` ${doneMsg}` : ""}`
                 : ""}
           </span>
         </div>
@@ -1125,95 +1128,40 @@ function TopicsFold() {
 
 /* ---------- Library ---------- */
 
-const LIB_FILTERS: [string, string][] = [
-  ["all", "All"],
-  ["methodology", "Methodology"],
-  ["owasp", "OWASP"],
-  ["payloads", "Payloads"],
-  ["recon", "Recon"],
-  ["tools", "Tools"],
-  ["linux", "Linux"],
-  ["quiz", "Certificate Quiz"],
-];
-
 function LibraryTab() {
   const [q, setQ] = useState("");
-  const [filter, setFilter] = useState("all");
   const query = q.trim().toLowerCase();
   const shown = ENTRIES.filter((e) => {
-    if (filter !== "all" && e.cat !== filter) return false;
     if (!query) return true;
     const labs = labsFor(e)
       .map((l) => l[0])
       .join(" ");
+    const sourceLinks = (e.links ?? []).map((l) => l[0]).join(" ");
     const text =
-      `${e.title} ${e.body} ${e.cmd ?? ""} ${e.meta ?? ""} lab practise practice ${labs}`.toLowerCase();
+      `${e.tag} ${e.title} ${e.body} ${e.cmd ?? ""} ${e.meta ?? ""} lab practise practice ${labs} ${sourceLinks}`.toLowerCase();
     return text.includes(query);
   });
 
   return (
-    <section aria-label="Reference library">
-      <div className="pt-7">
-        <div className="font-mono text-[0.78rem] tracking-wider uppercase text-[var(--accent)] font-semibold">
-          Reference Library · Kali / Debian
-        </div>
-        <h1 className="text-[clamp(1.7rem,4.5vw,2.4rem)] leading-[1.12] font-extrabold mt-1.5 mb-2">
-          Reference Library
-        </h1>
-        <p className="text-[var(--dim)] text-[1.02rem] leading-relaxed max-w-[65ch] m-0">
-          Searchable desk reference for authorised security testing —
-          methodology, OWASP, payload categories from Payloads All The Things,
-          recon, tools and Linux, with copy buttons on every command. Every
-          card ends with <strong className="text-[var(--text)]">Practise in a lab</strong>{" "}
-          links to a known, legal lab for that topic — and the Labs tab maps
-          the whole library to a learning route.
-        </p>
-        <div className="bg-[var(--amber-bg)] border border-[var(--border)] rounded-xl px-[18px] py-3.5 mt-4 text-[0.94rem] leading-relaxed">
-          <strong>Scope first, always:</strong> only test systems you own or
-          have explicit written permission to test. Every command below uses
-          placeholder targets (<code>TARGET</code>, <code>10.10.10.10</code>,{" "}
-          <code>example.com</code>) — swap in your in-scope lab or engagement
-          target.
-        </div>
+    <section aria-label="Library">
+      <div className="bg-[var(--amber-bg)] border border-[var(--border)] rounded-xl px-[18px] py-3.5 mt-5 text-[0.94rem] leading-relaxed">
+        <strong>Scope:</strong> only test systems you own or have written permission to test.
       </div>
-      <div className="mt-5">
-        <div className="flex gap-2.5 flex-wrap items-center">
-          <input
-            type="search"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Search the library — try “nmap”, “XSS”, “OSSTMM”, “reverse shell”…"
-            aria-label="Search the reference library"
-            className="flex-1 min-w-60 px-3.5 py-2.5 border border-[var(--border)] rounded-[10px] bg-[var(--surface)] text-[var(--text)] text-[0.95rem] font-sans"
-          />
-          <span
-            className="font-mono text-[0.82rem] text-[var(--dim)]"
-            aria-live="polite"
-          >
-            {shown.length} of {ENTRIES.length} entries
-          </span>
-        </div>
-        <div
-          className="flex flex-wrap gap-1.5 mt-3"
-          role="group"
-          aria-label="Filter by category"
+      <div className="flex gap-2.5 flex-wrap items-center mt-5">
+        <input
+          type="search"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Search library"
+          aria-label="Search library"
+          className="flex-1 min-w-60 px-3.5 py-2.5 border border-[var(--border)] rounded-[10px] bg-[var(--surface)] text-[var(--text)] text-[0.95rem] font-sans"
+        />
+        <span
+          className="font-mono text-[0.82rem] text-[var(--dim)]"
+          aria-live="polite"
         >
-          {LIB_FILTERS.map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={filter === id}
-              onClick={() => setFilter(id)}
-              className={`px-3 py-1.5 rounded-full border font-bold text-[0.85rem] cursor-pointer min-h-9 ${
-                filter === id
-                  ? "bg-[var(--accent)] text-[var(--accent-ink)] border-[var(--accent)]"
-                  : "bg-[var(--surface)] text-[var(--text)] border-[var(--border)]"
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+          {shown.length} of {ENTRIES.length} entries
+        </span>
       </div>
       <div className="grid gap-3.5 mt-4 sm:grid-cols-2 lg:grid-cols-3">
         {shown.map((e) => (
@@ -1229,7 +1177,16 @@ function LibraryTab() {
                 {e.meta}
               </div>
             ) : null}
-            <Practise links={labsFor(e)} />
+            {e.links ? (
+              <div className="mt-3 pt-3 border-t border-dashed border-[var(--border)]">
+                <span className="font-mono text-[0.68rem] font-semibold tracking-wider uppercase text-[var(--dim)]">
+                  Read the original
+                </span>
+                <LabLinks links={e.links} />
+              </div>
+            ) : (
+              <Practise links={labsFor(e)} />
+            )}
           </article>
         ))}
       </div>
@@ -1286,12 +1243,36 @@ function LabBox({
   );
 }
 
+function PlatformGrid({ items }: { items: typeof LAB_PLATFORMS }) {
+  return (
+    <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+      {items.map((p) => (
+        <article key={p.title} className={"card card-hover"}>
+          <span className={tagCls}>{p.cost}</span>
+          <h3 className="font-bold mt-0 mb-1.5 leading-snug">{p.title}</h3>
+          <p className="text-[var(--dim)] text-[0.93rem] leading-relaxed m-0">
+            {p.body}
+          </p>
+          <div className="font-mono text-[0.78rem] text-[var(--dim)] mt-1.5">
+            {p.meta}
+          </div>
+          <div className="mt-3 pt-3 border-t border-dashed border-[var(--border)]">
+            <span className="font-mono text-[0.68rem] font-semibold tracking-wider uppercase text-[var(--dim)]">
+              Go to the lab
+            </span>
+            <LabLinks links={p.links} />
+          </div>
+        </article>
+      ))}
+    </div>
+  );
+}
+
 function LabsTab() {
   return (
     <section aria-label="Labs">
       <SectionHead
         title="Labs — practise everything in this library"
-        sub="Reading a technique is not the same as having done it. Every topic in this library is now paired with a known, legal lab where you can do it for real — the same platforms working testers learn on. Work inside the lab's own targets only: these platforms exist so you never have to practise on a system you don't own."
       />
       <h3 className="font-bold mt-4 mb-1.5">
         Start here — a route through the labs
@@ -1326,6 +1307,15 @@ function LabsTab() {
           </article>
         ))}
       </div>
+      <h3 className="font-bold mt-6 mb-1.5">AI &amp; LLM labs — free and open</h3>
+      <p className="text-[var(--dim)] text-[0.95rem] mt-0 mb-3">
+        Attacking AI apps is the newest part of the job: prompt injection,
+        system-prompt leakage and agents that can be talked into misusing
+        their tools. These labs and courses are free to start — the OWASP
+        LLM Top 10 card at the end is the reference to keep open beside
+        them.
+      </p>
+      <PlatformGrid items={AI_LABS} />
       <h3 className="font-bold mt-6 mb-3">Which lab for which topic</h3>
       <div>
         {LAB_TOPICS.map((t) => (
@@ -1357,7 +1347,6 @@ function MethodologyTab() {
     <section aria-label="Methodology">
       <SectionHead
         title="Methodology — how an engagement runs"
-        sub="OSSTMM (ISECOM's Open Source Security Testing Methodology Manual) organises testing around operational security and measurable controls; PTES gives a widely used seven-phase engagement structure. In practice most testers blend the two:"
       />
       <div className="mt-4">
         <StepsGrid steps={METHODOLOGY_STEPS} />
@@ -1365,7 +1354,6 @@ function MethodologyTab() {
 
       <SectionHead
         title="The public frameworks — all seven, alongside PTES & OSSTMM"
-        sub="PTES and OSSTMM above are the engagement structure. These seven public frameworks each add something different — government process, attacker behaviour, web and mobile test detail, verification criteria, and compliance rules. All are free to read at their primary source."
       />
       <div className="grid gap-3.5 mt-4">
         {METHODOLOGY_FRAMEWORKS.map((f) => (
@@ -1436,7 +1424,6 @@ function OwaspTab() {
     <section aria-label="OWASP Top 10">
       <SectionHead
         title="OWASP Top 10 — 2021"
-        sub="The standard awareness list for web application risk, with the test focus for each category. Work through the OWASP Web Security Testing Guide (WSTG) for the full test cases behind each one — and every row below names the known lab where you practise that category: PortSwigger Academy per class, Juice Shop and DVWA for the whole list at once."
       />
       <div>
         {OWASP.map((row) => {
@@ -1474,7 +1461,6 @@ function CommandsTab() {
     <section aria-label="Command Shelf">
       <SectionHead
         title="Command shelf — Kali & Debian essentials"
-        sub="The commands that cover most lab and engagement days. Tap Copy, paste, replace the placeholder target. Every command below is one you will run for real in the linked labs — Bandit for shell fluency, TryHackMe and HTB for the scanning commands."
       />
       <div className="grid gap-3.5 mt-4 sm:grid-cols-2 lg:grid-cols-3">
         {COMMANDS.map((x) => (
@@ -1508,7 +1494,6 @@ function PortsTab() {
     <section aria-label="Ports">
       <SectionHead
         title="Ports worth knowing cold"
-        sub="See one of these open in a scan and you should already know what to try next."
       />
       <div className="grid gap-2 mt-4 sm:grid-cols-2 lg:grid-cols-3">
         {PORTS.map(([port, note]) => (
@@ -1544,7 +1529,6 @@ function ChecklistTab() {
     <section aria-label="Pre-flight Checklist">
       <SectionHead
         title="Pre-flight checklist"
-        sub="Run through this before the first packet leaves your machine."
       />
       <ul className="list-none m-0 mt-4 p-0 grid gap-2">
         {CHECKLIST.map((item) => (
@@ -1581,7 +1565,6 @@ function SourcesTab() {
     <section aria-label="Sources">
       <SectionHead
         title="Primary sources"
-        sub="The library this page summarises. Bookmark the originals — they are deeper and kept current by their communities."
       />
       <div className="grid gap-3.5 mt-4 sm:grid-cols-2 lg:grid-cols-3">
         {SOURCES.map((s) => (

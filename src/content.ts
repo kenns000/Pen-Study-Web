@@ -164,6 +164,79 @@ export const LAB_PLATFORMS: Platform[] = [
   },
 ];
 
+/* Free / open AI and LLM labs, added 2026-12-14 at the user's request.
+   Each card carries what it is, its level (in `meta`), its cost (the
+   tag) and labelled links, matching the platform cards above. */
+export const AI_LABS: Platform[] = [
+  {
+    cost: "Free",
+    title: "PortSwigger Web Security Academy — Web LLM attacks",
+    body: "Hands-on labs attacking LLM-powered web apps: prompt injection, leaking training data and system prompts, and abusing LLM integrations and APIs, with the theory first in the usual Academy style.",
+    meta: "Level: Apprentice–Expert · Best for: prompt injection · LLM app attacks in Burp",
+    links: [
+      ["Web LLM attacks labs", "https://portswigger.net/web-security/llm-attacks"],
+    ],
+  },
+  {
+    cost: "Free",
+    title: "Microsoft Learn — AI Red Teaming 101",
+    body: "Microsoft's AI Red Team training series: modular episodes on generative AI vulnerabilities, direct and indirect prompt injection, multi-turn attacks and mitigations, with hands-on labs and automation using PyRIT, Microsoft's open-source Python Risk Identification Tool.",
+    meta: "Level: Introductory (101), modular · Best for: AI red teaming · PyRIT automation",
+    links: [
+      [
+        "AI Red Teaming 101 on Microsoft Learn",
+        "https://learn.microsoft.com/en-us/security/ai-red-team/training",
+      ],
+      [
+        "Hands-on playground labs (GitHub)",
+        "https://github.com/microsoft/AI-Red-Teaming-Playground-Labs",
+      ],
+    ],
+  },
+  {
+    cost: "Free · no account needed",
+    title: "Lakera — Gandalf: Agent Breaker",
+    body: "A free browser game: attack 10 fictional AI apps — a cycling coach, a legal assistant, a code reviewer and more — across 5 levels each, using prompt injection and planted instructions to leak data, steal system prompts or misuse tools. Each attempt is scored out of 100.",
+    meta: "Level: Novice–Legendary (5 levels per app) · Best for: prompt injection practice, no setup",
+    links: [["Play Gandalf: Agent Breaker", "https://play.lakera.ai/agent-breaker"]],
+  },
+  {
+    cost: "Free rooms · full path needs Premium",
+    title: "TryHackMe — AI Security free rooms",
+    body: "The free entry rooms of TryHackMe's AI Security path: how AI, ML and LLMs work, the threats AI introduces, and hands-on input manipulation and prompt injection against live LLM agents. The full path beyond these rooms needs Premium.",
+    meta: "Level: Beginner / Easy · Best for: AI foundations · first prompt-injection rooms",
+    links: [
+      ["Building Blocks of AI", "https://tryhackme.com/room/aimlsecuritythreats"],
+      ["AI Security Threats", "https://tryhackme.com/room/aisecuritythreats"],
+      [
+        "Input Manipulation & Prompt Injection",
+        "https://tryhackme.com/room/inputmanipulationpromptinjection",
+      ],
+    ],
+  },
+  {
+    cost: "Free for a limited beta period",
+    title: "DeepLearning.AI — Red Teaming LLM Applications",
+    body: "A short course (1h 39m) on finding vulnerabilities in LLM applications: attack chatbot apps with prompt injections, then use Giskard's open-source library to automate red-teaming at scale. Basic Python is recommended; graded work needs PRO.",
+    meta: "Level: Beginner · 1h 39m · basic Python · Best for: structured LLM red teaming",
+    links: [
+      [
+        "Red Teaming LLM Applications course",
+        "https://www.deeplearning.ai/courses/red-teaming-llm-applications",
+      ],
+    ],
+  },
+  {
+    cost: "Free reference",
+    title: "OWASP Top 10 for LLM Applications 2025",
+    body: "The reference to keep open beside the labs above: OWASP's ranked list of the critical risks in LLM applications — prompt injection, sensitive information disclosure, excessive agency and more — from the OWASP GenAI Security Project.",
+    meta: "Level: All levels · Best for: naming and rating what the labs teach you to exploit",
+    links: [
+      ["OWASP Top 10 for LLM Applications 2025", "https://genai.owasp.org/llm-top-10/"],
+    ],
+  },
+];
+
 export interface LabTopic {
   code: string;
   title: string;
@@ -215,8 +288,8 @@ export const LAB_TOPICS: LabTopic[] = [
   },
   {
     code: "CERT",
-    title: "Certificate Quiz key topics",
-    body: "Availability under DDoS and SSH 22 vs RDP 3389 stop being trivia once you've touched the services: Bandit is SSH on a non-standard port, HTB's Explosion is RDP, and TryHackMe's networking rooms cover DNS, PAT and stateful firewalls hands-on.",
+    title: "Certificate Quiz topics, hands-on",
+    body: "Core Course 1 and Course 3 ideas — availability under attack, and the everyday service ports — stop being trivia once you've touched the services: Bandit is SSH on a non-standard port, HTB's Explosion is RDP, and TryHackMe's networking rooms cover DNS, PAT and stateful firewalls hands-on.",
     links: [
       ["Bandit (SSH)", "https://overthewire.org/wargames/bandit/"],
       ["HTB (RDP — Explosion)", "https://hackthebox.com/"],
@@ -319,7 +392,7 @@ export const METHODOLOGY_FRAMEWORKS: MethodologyFramework[] = [
       "Error Handling, Cryptography & Business Logic — weak TLS, padding oracles, workflow and payment-logic abuse",
       "Client-Side Testing — DOM XSS, CORS, clickjacking, WebSockets and storage checks",
     ],
-    adds: "Adds test-level detail: numbered, repeatable test cases (e.g. WSTG-INFO-02) you can cite in a report, instead of a general “test for XSS”. The working checklist behind the OWASP tab in this platform.",
+    adds: "Adds test-level detail: numbered, repeatable test cases (e.g. WSTG-INFO-02) you can cite in a report, instead of a general “test for XSS”.",
     linkLabel: "wstg.owasp.org",
     url: "https://wstg.owasp.org/",
   },
@@ -346,7 +419,7 @@ export const METHODOLOGY_FRAMEWORKS: MethodologyFramework[] = [
       "MASTG — the testing guide: platform-specific tests for Android and iOS that verify each MASVS control",
       "Test areas include — insecure data storage, weak cryptography, insecure authentication/authorisation, network communication, platform interaction, code quality and resilience against reverse engineering",
     ],
-    adds: "Adds mobile coverage — this platform previously had nothing mobile-specific. Mobile apps fail in different places (local storage, deep links, certificate pinning, reverse engineering), and this is the public standard for testing them.",
+    adds: "Adds mobile coverage. Mobile apps fail in different places (local storage, deep links, certificate pinning, reverse engineering), and this is the public standard for testing them.",
     linkLabel: "mas.owasp.org",
     url: "https://mas.owasp.org/",
   },
@@ -468,7 +541,7 @@ export const SOURCES: Source[] = [
   },
   {
     title: "Google Cybersecurity Certificate — Coursera",
-    body: "The 8-course Google Cybersecurity Professional Certificate. The example quiz in this platform covers Courses 1–5.",
+    body: "The 8-course Google Cybersecurity Professional Certificate (Courses 1–5 in the quiz).",
     linkLabel: "Course on Coursera",
     url: "https://www.coursera.org/professional-certificates/google-cybersecurity",
   },

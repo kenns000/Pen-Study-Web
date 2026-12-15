@@ -78,7 +78,7 @@ function quizRoundLength(roundId: string, todayKey: string): number | undefined 
    the right option in the client's option list. */
 const EARN_CHECKS: Record<string, { correct: number; label: string }> = {
   ports: { correct: 0, label: "ports drill" },
-  availability: { correct: 0, label: "availability drill" },
+  http: { correct: 0, label: "HTTP status codes" },
   bandit: { correct: 0, label: "one Bandit level" },
   banditrun: { correct: 0, label: "Bandit run" },
   portswigger: { correct: 0, label: "PortSwigger lab set" },
@@ -127,6 +127,115 @@ export function clearProgress(): void {
     localStorage.removeItem(STORAGE_KEY);
   } catch {
     /* ignore */
+  }
+}
+
+/* In-progress round saving: the static equivalent of the live
+   platform's server-side save-as-you-go. An unfinished round is
+   saved in this browser only (same key family as the streak above),
+   so reopening the page restores the round, answers and position.
+   It never travels to another device — the progress section in the
+   app says so. Finishing the round, restarting it or switching
+   rounds clears the saved state; a saved round from a previous day
+   (in particular yesterday's Daily round) is dropped, never resumed. */
+
+export interface InProgressRound {
+  round_id: string;
+  date: string;
+  answers: Record<number, true | false | "learned">;
+  chosen: Record<number, number>;
+  current_q: number;
+  hint_shown: boolean;
+}
+
+const IN_PROGRESS_KEY = "pen-study.inprogress.v1";
+
+const KNOWN_ROUNDS = new Set([
+  "v23",
+  "practice24",
+  "practice25",
+  "practice26",
+  "practice27",
+]);
+
+export function saveInProgress(p: InProgressRound): void {
+  try {
+    localStorage.setItem(IN_PROGRESS_KEY, JSON.stringify(p));
+  } catch {
+    // Storage full / unavailable — the round just won't resume.
+  }
+}
+
+export function clearInProgress(): void {
+  try {
+    localStorage.removeItem(IN_PROGRESS_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
+export function loadInProgress(todayKey: string): InProgressRound | null {
+  try {
+    const raw = localStorage.getItem(IN_PROGRESS_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<InProgressRound>;
+    if (typeof parsed !== "object" || parsed === null) return null;
+    // A saved round belongs to the day it was started.
+    if (parsed.date !== todayKey) return null;
+    const roundId = parsed.round_id;
+    if (typeof roundId !== "string") return null;
+    const isDaily = roundId === `daily-${todayKey}`;
+    if (!isDaily && !KNOWN_ROUNDS.has(roundId)) return null;
+    if (
+      typeof parsed.answers !== "object" ||
+      parsed.answers === null ||
+      Array.isArray(parsed.answers)
+    ) {
+      return null;
+    }
+    const answers: Record<number, true | false | "learned"> = {};
+    for (const [k, v] of Object.entries(parsed.answers)) {
+      const q = Number(k);
+      if (!Number.isInteger(q) || q < 0 || q > 4) return null;
+      if (v !== true && v !== false && v !== "learned") return null;
+      answers[q] = v;
+    }
+    if (Object.keys(answers).length === 0) return null;
+    if (
+      typeof parsed.chosen !== "object" ||
+      parsed.chosen === null ||
+      Array.isArray(parsed.chosen)
+    ) {
+      return null;
+    }
+    const chosen: Record<number, number> = {};
+    for (const [k, v] of Object.entries(parsed.chosen)) {
+      const q = Number(k);
+      if (!Number.isInteger(q) || q < 0 || q > 4) return null;
+      if (typeof v !== "number" || !Number.isInteger(v) || v < 0 || v > 3) {
+        return null;
+      }
+      chosen[q] = v;
+    }
+    const currentQ = parsed.current_q;
+    if (
+      typeof currentQ !== "number" ||
+      !Number.isInteger(currentQ) ||
+      currentQ < 0 ||
+      currentQ > 4
+    ) {
+      return null;
+    }
+    return {
+      round_id: roundId,
+      date: todayKey,
+      answers,
+      chosen,
+      current_q: currentQ,
+      hint_shown: parsed.hint_shown === true,
+    };
+  } catch {
+    return null;
   }
 }
 

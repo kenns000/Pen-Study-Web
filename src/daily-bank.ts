@@ -1557,14 +1557,9 @@ export function dailyRoundFor(dateKeyStr: string): DailyRound {
     });
     hints.push(item.hint);
   });
-  const pretty = new Date(`${dateKeyStr}T12:00:00`).toLocaleDateString(
-    "en-GB",
-    { weekday: "long", day: "numeric", month: "long" },
-  );
   return {
     id: `daily-${dateKeyStr}`,
     round: {
-      intro: `Daily round for ${pretty} — five fresh questions, one per course, generated from the question bank for this date. Tomorrow's round is different; today's stays the same all day.`,
       questions,
     },
     hints,
