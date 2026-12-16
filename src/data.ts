@@ -326,7 +326,6 @@ export const LIGHT_TASKS: StudyTask[] = [
 ];
 
 export const DEEP_TASKS: StudyTask[] = [
-  {t:"Deep session — Course 5 restart", b:"One Course 5 module, then Practice Round 24.", tab:"cert-quiz", label:"Certificate Quiz"},
   {t:"Deep session — PortSwigger lab set", b:"One Apprentice lab set (e.g. SQL injection), Burp running.", tab:"labs", label:"Labs"},
   {t:"Deep session — Bandit run", b:"Bandit levels; note each new command.", tab:"labs", label:"Labs"},
   {t:"Deep session — HTB Starting Point machine", b:"One machine end to end. Tier 0: Meow, Fawn, Dancing, Redeemer.", tab:"labs", label:"Labs"},
