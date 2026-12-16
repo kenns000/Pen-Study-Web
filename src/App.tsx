@@ -50,6 +50,11 @@ import {
   PLAIN_PORTS,
   START_PATH,
 } from "./beginner";
+import {
+  LINUX_CATEGORIES,
+  LINUX_CATEGORY_INTROS,
+  LINUX_TOOLS,
+} from "./linux-tools";
 
 type TabId =
   | "today"
@@ -59,6 +64,7 @@ type TabId =
   | "methodology"
   | "owasp"
   | "commands"
+  | "linux-tools"
   | "ports"
   | "checklist"
   | "sources";
@@ -71,6 +77,7 @@ const TABS: { id: TabId; label: string }[] = [
   { id: "methodology", label: "Methodology" },
   { id: "owasp", label: "OWASP Top 10" },
   { id: "commands", label: "Command Shelf" },
+  { id: "linux-tools", label: "Linux Tools" },
   { id: "ports", label: "Ports" },
   { id: "checklist", label: "Pre-flight Checklist" },
   { id: "sources", label: "Sources" },
@@ -1493,6 +1500,146 @@ function CommandsTab() {
   );
 }
 
+/* ---------- Linux Tools ---------- */
+
+function LinuxToolsTab() {
+  const [q, setQ] = useState("");
+  const [cat, setCat] = useState("All");
+  const query = q.trim().toLowerCase();
+  // Search by description, not just name: every typed word must appear
+  // somewhere in the tool's name, category, "In plain words" line or
+  // commands, in any order — so "port scan" finds nmap ("Scan a
+  // target: which ports are open…") even though the exact phrase
+  // never appears. A trailing "s" is forgiven ("passwords" finds
+  // "password hashes").
+  const words = query.split(/\s+/).filter(Boolean);
+  const shown = LINUX_TOOLS.filter((tool) => {
+    if (cat !== "All" && tool.cat !== cat) return false;
+    if (!words.length) return true;
+    const text = [
+      tool.name,
+      tool.cat,
+      tool.plain,
+      tool.example ?? "",
+      ...tool.basics,
+    ]
+      .join(" ")
+      .toLowerCase();
+    return words.every(
+      (w) =>
+        text.includes(w) ||
+        (w.length > 3 && w.endsWith("s") && text.includes(w.slice(0, -1))),
+    );
+  });
+
+  return (
+    <section aria-label="Linux Tools">
+      <SectionHead
+        title="Linux Tools"
+        intro="The well-known Linux tools, grouped by job. Search a tool or a task — try “grep”, “permissions” or “port scan”. Each card: plain words and basic commands."
+      />
+      <div className="bg-[var(--amber-bg)] border border-[var(--border)] rounded-xl px-[18px] py-3.5 mt-5 text-[0.94rem] leading-relaxed">
+        <strong>Scope:</strong> only test systems you own or have written
+        permission to test.
+      </div>
+      <div className="flex gap-2.5 flex-wrap items-center mt-5">
+        <input
+          type="search"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Search Linux tools"
+          aria-label="Search Linux tools"
+          className="flex-1 min-w-60 px-3.5 py-2.5 border border-[var(--border)] rounded-[10px] bg-[var(--surface)] text-[var(--text)] text-[0.95rem] font-sans"
+        />
+        <span
+          className="font-mono text-[0.82rem] text-[var(--dim)]"
+          aria-live="polite"
+        >
+          {shown.length} of {LINUX_TOOLS.length} tools
+        </span>
+      </div>
+      <div
+        className="flex flex-wrap gap-1.5 mt-3"
+        role="group"
+        aria-label="Filter Linux tools by category"
+      >
+        {["All", ...LINUX_CATEGORIES].map((c) => (
+          <button
+            key={c}
+            type="button"
+            aria-pressed={cat === c}
+            onClick={() => setCat(c)}
+            className={`px-3 py-1.5 rounded-full border font-bold text-[0.85rem] cursor-pointer min-h-9 ${
+              cat === c
+                ? "bg-[var(--accent)] text-[var(--on-accent)] border-[var(--accent)]"
+                : "bg-[var(--surface)] text-[var(--text)] border-[var(--border)]"
+            }`}
+          >
+            {c}
+          </button>
+        ))}
+      </div>
+      {LINUX_CATEGORIES.map((category) => {
+        const tools = shown.filter((tool) => tool.cat === category);
+        if (!tools.length) return null;
+        return (
+          <div key={category} className="mt-8">
+            <h3 className="text-[1.25rem] font-extrabold leading-tight tracking-tight m-0">
+              {category}{" "}
+              <span className="font-mono text-[0.82rem] font-semibold text-[var(--dim)]">
+                {tools.length} tools
+              </span>
+            </h3>
+            <p className="text-[var(--dim)] text-[0.95rem] leading-relaxed mt-1.5 mb-0 max-w-[42rem]">
+              {LINUX_CATEGORY_INTROS[category]}
+            </p>
+            <div className="grid gap-3.5 mt-4 lg:grid-cols-2">
+              {tools.map((tool) => (
+                <article key={tool.name} className={cardCls}>
+                  <h4 className="font-mono font-bold mt-0 mb-1.5 leading-snug">
+                    {tool.name}
+                  </h4>
+                  <Plain text={tool.plain} />
+                  <ul className="list-none m-0 mt-2.5 p-0 grid gap-1.5">
+                    {tool.basics.map((cmd) => (
+                      <li key={cmd}>
+                        <code className="font-mono text-[0.85rem] leading-relaxed text-[var(--code-text)] bg-[var(--code-bg)] rounded-md px-2.5 py-1.5 block [overflow-wrap:anywhere]">
+                          {cmd}
+                        </code>
+                      </li>
+                    ))}
+                  </ul>
+                  {tool.example ? (
+                    <>
+                      <h5 className="font-mono text-[0.68rem] font-semibold tracking-wider uppercase text-[var(--dim)] mt-3.5 mb-0">
+                        Example
+                      </h5>
+                      <CmdBlock cmd={tool.example} />
+                    </>
+                  ) : null}
+                </article>
+              ))}
+            </div>
+          </div>
+        );
+      })}
+      {shown.length === 0 ? (
+        <div className="text-center text-[var(--dim)] py-6 border border-dashed border-[var(--border)] rounded-xl mt-4">
+          No matches.
+        </div>
+      ) : null}
+      <LabBox
+        title="Practise"
+        links={[
+          ["OverTheWire — Bandit", "https://overthewire.org/wargames/bandit/"],
+          ["TryHackMe — free rooms", "https://tryhackme.com/free-rooms"],
+          ["HTB Academy", "https://academy.hackthebox.com"],
+        ]}
+      />
+    </section>
+  );
+}
+
 /* ---------- Ports ---------- */
 
 function PortsTab() {
@@ -1606,7 +1753,7 @@ export function App() {
   const groups: { label: string; ids: TabId[] }[] = [
     { label: "Learn", ids: ["today", "library", "cert-quiz"] },
     { label: "Practise", ids: ["labs", "methodology", "owasp"] },
-    { label: "Reference", ids: ["commands", "ports", "checklist", "sources"] },
+    { label: "Reference", ids: ["commands", "linux-tools", "ports", "checklist", "sources"] },
   ];
 
   return (
@@ -1675,6 +1822,7 @@ export function App() {
       {tab === "methodology" ? <MethodologyTab /> : null}
       {tab === "owasp" ? <OwaspTab /> : null}
       {tab === "commands" ? <CommandsTab /> : null}
+      {tab === "linux-tools" ? <LinuxToolsTab /> : null}
       {tab === "ports" ? <PortsTab /> : null}
       {tab === "checklist" ? <ChecklistTab /> : null}
       {tab === "sources" ? <SourcesTab /> : null}

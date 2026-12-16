@@ -104,6 +104,8 @@ contains **no personal data whatsoever**:
 - **OWASP Top 10** — the 2021 list with a test focus and a lab per
   row.
 - **Command Shelf** — 10 essential Kali / Debian commands.
+- **Linux Tools** — 72 well-known Linux tools in 7 categories, each
+  with plain-words explanations, basic commands and one example.
 - **Ports** — 14 ports worth knowing cold, with the lab per port.
 - **Pre-flight Checklist** — 9 items before the first packet.
 - **Sources** — the 13 primary sources this library summarises.
